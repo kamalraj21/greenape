@@ -190,6 +190,62 @@ button{font:inherit;color:inherit}
 <script>
 {
 const $ = id => document.getElementById(id);
+// ================= analytics (PostHog, shared project with Koi Sanctuary) =================
+// Every event name starts with ga_ and carries game: 'greenape'. No page views, no autocapture,
+// no session recording, and never the player's tag text. Add ?debug=analytics to log events.
+const GA = (() => {
+  const CFG = { key: 'phc_qvT5xoz3HGiGB9ZUPyHTYr3Sq4skZRmHdCJeWZnkVXga', host: 'https://us.i.posthog.com', build: 'v8.1' };
+  const CAPS = { ga_hit: 25, ga_ping: 15, ga_error: 5, ga_ob: 10 };
+  const debug = /[?&]debug=analytics\b/.test(location.search), counts = {}, queue = [];
+  const off = /[?&]analytics=off\b/.test(location.search) || location.protocol === 'file:' || /^(localhost|127\.)/.test(location.hostname);
+  let ready = false;
+  const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
+  const first = +store('ga_first_seen') || Date.now(); if (!store('ga_first_seen')) store('ga_first_seen', String(first));
+  const sessions = (+store('ga_sessions') || 0) + 1; store('ga_sessions', String(sessions));
+  const days = Math.floor((Date.now() - first) / 864e5);
+  const ctx = {
+    game: 'greenape', build: CFG.build,
+    device: matchMedia('(pointer:coarse)').matches ? 'mobile' : 'desktop',
+    returning: sessions > 1,
+    day_bucket: days === 0 ? 'd0' : days === 1 ? 'd1' : days <= 3 ? 'd2-3' : days <= 7 ? 'd4-7' : 'd8+',
+    session_bucket: sessions === 1 ? '1' : sessions === 2 ? '2' : sessions <= 5 ? '3-5' : '6+',
+  };
+  function ref() {
+    const q = new URLSearchParams(location.search).get('ref') || new URLSearchParams(location.search).get('utm_source'); if (q) return q.toLowerCase().slice(0, 20);
+    const r = document.referrer; if (!r) return 'direct';
+    for (const [k, v] of [['whatsapp', 'whatsapp'], ['linkedin', 'linkedin'], ['discord', 'discord'], ['t.co', 'twitter'], ['twitter', 'twitter'], ['x.com', 'twitter'], ['itch.io', 'itch'], ['reddit', 'reddit'], ['instagram', 'instagram'], ['google', 'search'], ['bing', 'search'], ['github', 'github']]) if (r.includes(k)) return v;
+    try { if (new URL(r).host === location.host) return 'internal'; } catch (e) {}
+    return 'other';
+  }
+  function send(name, props) {
+    try { if (window.posthog && window.posthog.__loaded) { window.posthog.capture(name, props); return true; } } catch (e) {}
+    return false;
+  }
+  function init() {
+    if (off) return;
+    try {
+      const s = document.createElement('script'); s.async = true; s.crossOrigin = 'anonymous';
+      s.src = CFG.host.replace('.i.posthog.com', '-assets.i.posthog.com') + '/static/array.js';
+      s.onload = () => { try { window.posthog.init(CFG.key, { api_host: CFG.host, persistence: 'localStorage', person_profiles: 'always', autocapture: false, capture_pageview: false, capture_pageleave: false, disable_session_recording: true, loaded: () => { ready = true; while (queue.length) { const q = queue.shift(); send(q[0], q[1]); } } }); } catch (e) {} };
+      s.onerror = () => {};
+      document.head.appendChild(s);
+    } catch (e) {}
+  }
+  function track(name, props = {}) {
+    try {
+      const cap = CAPS[name]; counts[name] = (counts[name] || 0) + 1; if (cap && counts[name] > cap) return;
+      const p = Object.assign({}, ctx, props);
+      if (debug) console.log('[GA]', name, JSON.stringify(p));
+      if (off) return;
+      if (!send(name, p) && queue.length < 40) queue.push([name, p]);
+    } catch (e) {}
+  }
+  const firsts = new Set();
+  function once(step, props) { if (!ctx.returning || sessions <= 1) { if (firsts.has(step)) return; firsts.add(step); track('ga_ob', Object.assign({ step }, props || {})); } }
+  return { init, track, once, ref, ctx };
+})();
+GA.init();
+addEventListener('error', e => GA.track('ga_error', { msg: String(e.message || 'error').slice(0, 120), where: 'window' }));
 const cv = $('c'), cx = cv.getContext('2d', { alpha: false });
 const titleEl = $('title'), pauseEl = $('pause'), overEl = $('over'), touchEl = $('touch'), keysEl = $('keys'), pauseBtn = $('pauseBtn');
 
@@ -394,6 +450,7 @@ function crime(v) { G.wanted = Math.min(5, G.wanted + v); G.crimeT = 0; G.stats.
 function hurt(src) {
   const h = G.hero; if (h.inv > 0 || G.nitroT > 0 || G.cineT > 0 || PANEL.t >= 0) return false;
   if (G.shield > 0) { G.shieldLeft = (G.shieldLeft || G.shieldHits) - 1; if (G.shieldLeft <= 0) { G.shield = 0; G.shieldLeft = 0; } h.inv = 0.8; word('BLOCKED!', h.x, GROUND - 230 - h.y, '#22e0ff', 1); shock(h.x, GROUND - 100 - h.y, '#22e0ff'); sfx.punch(); trauma(0.3); return false; }
+  GA.track('ga_hit', { src, level: G.level, district: DISTRICTS[G.district].name, hp_left: G.hp - 1, wanted: Math.floor(G.wanted), t: Math.round(G.t) });
   G.hp--; h.inv = 1.4; h.hurtT = 0.25; h.vx -= 900; h.susV += 300; impact(h.x + 20, GROUND - 120 - h.y, 1.2); trauma(0.7); G.combo = 1; G.comboT = 0; G.flash = 0.25; sfx.hurt(); buzz(160); hitstop(0.08);
   const label = { hook: 'CLOTHESLINED!', stall: 'SMOOTHIE!', spike: 'FLAT TYRE!', molly: 'TORCHED!', snipe: 'SNIPED!', strafe: 'STRAFED!', taxi: 'CRUNCH!', gun: 'BLAM!', bail: 'BAILED!', ram: 'RAMMED!', block: 'SMASHED!' }[src] || 'WHAM!';
   word(label, h.x + 20, GROUND - 210 - h.y, '#ff3b3b', 1.2); sparks(h.x + 30, GROUND - 90 - h.y, 22); debris(h.x, GROUND - 60 - h.y, 6);
@@ -456,6 +513,7 @@ function applyPup(type, x, y) {
 const inFront = (f, a = 40, b = 300) => { const dx = f.x - G.hero.x; return dx > a && dx < b; };
 const isGang = f => f.kind === 'rat' || f.kind === 'boar';
 function doPunch() {
+  GA.once('punch', { t: Math.round(G.t) });
   const h = G.hero; h.punchT = 0; sfx.whoosh(); h.vx += 900; G.camKick = 1;
   if (bossLive() && G.boss.kind === 'tusk' && inFront(G.boss, 20, 310)) { bossHit(1, 'POW!'); return true; }
   for (const f of G.foes) if (isGang(f) && f.st !== 'ko' && inFront(f, 20, 290)) { strike(f, false); return true; }
@@ -471,6 +529,7 @@ function strike(f, air) {
 }
 function ko(f, power = 1) {
   if (f.st === 'ko') return;
+  GA.once('ko', { t: Math.round(G.t), enemy: f.kind });
   impact(f.x - 30, GROUND - 130, 1.4);
   f.st = 'ko'; f.t = 0; f.kx = G.speed + rnd(140, 340) * power; f.vy = rnd(700, 950) * power; f.y = 0; f.rv = rnd(-9, -5); f.rot = 0; f.flashT = 0.1;
   addScore(f.kind === 'boar' ? 450 : 280); addNitro(18); bumpCombo(); sfx.ko(); hitstop(0.055); G.zoomKick = 0.09; crime(0.25); G.stats.kos++;
@@ -478,6 +537,7 @@ function ko(f, power = 1) {
 }
 function copDown(f) {
   if (f.kind === 'heli') return;
+  GA.once('cop_down', { t: Math.round(G.t) });
   panelShot('BUSTED UP!', '#22e0ff', f.x, GROUND - 100);
   f.st = 'ko'; f.t = 0; f.kx = G.speed + 250; f.vy = 1100; f.y = 0; f.rv = -7; f.rot = 0; f.flashT = 0.12;
   word('COP DOWN!', f.x, GROUND - 230, '#22e0ff', 1.35); addScore(1000); addNitro(30); bumpCombo(); crime(0.8); G.stats.cops++;
@@ -580,7 +640,7 @@ function makeDistricts() {
     BGC[i] = c;
   });
 }
-function nextDistrict() { G.prevDistrict = G.district; G.district = (G.district + 1) % DISTRICTS.length; G.distFade = 1; const d = DISTRICTS[G.district]; cineIntro(d.name, d.sub, '#22e0ff'); G.cineT = 1.6; G.wanted = Math.max(0, G.wanted - 2); G.flash = 0; }
+function nextDistrict() { GA.track('ga_district', { to: DISTRICTS[(G.district + 1) % DISTRICTS.length].name, t: Math.round(G.t) }); G.prevDistrict = G.district; G.district = (G.district + 1) % DISTRICTS.length; G.distFade = 1; const d = DISTRICTS[G.district]; cineIntro(d.name, d.sub, '#22e0ff'); G.cineT = 1.6; G.wanted = Math.max(0, G.wanted - 2); G.flash = 0; }
 
 // ================= bosses =================
 const BOSSES = { tusk: { name: 'BIG TUSK', sub: 'gang kingpin', hp: 10 }, chopper: { name: 'AIR UNIT 9', sub: 'police chopper', hp: 8 } };
@@ -588,7 +648,7 @@ let TUSK = null;
 function makeTusk() { if (IMG.tusk && IMG.tusk.width) { TUSK = IMG.tusk; return; } const im = IMG.boar; if (!im.width) return; const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const k = c.getContext('2d'); k.drawImage(im, 0, 0); k.globalCompositeOperation = 'source-atop'; k.globalAlpha = 0.3; k.fillStyle = '#ffb000'; k.fillRect(0, 0, c.width, c.height); TUSK = c; }
 function startBoss() {
   const kind = G.bossCount % 2 === 0 ? 'tusk' : 'chopper'; G.bossCount++;
-  const B = BOSSES[kind], hp = B.hp + Math.floor((G.bossCount - 1) / 2) * 3;
+  const B = BOSSES[kind], hp = B.hp + Math.floor((G.bossCount - 1) / 2) * 3; GA.track('ga_boss_start', { boss: kind, nth: G.bossCount, hp_player: G.hp, t: Math.round(G.t) }); G.bossStartT = G.t;
   G.boss = { kind, hp, max: hp, x: kind === 'tusk' ? -460 : VW + 320, y: kind === 'chopper' ? -220 : 0, yo: 0, st: 'intro', t: 0, tele: 0, teleMax: 1, need: '', perfect: false, flashT: 0, blind: 0, nitroHit: false, shots: 0 };
   for (const f of G.foes) if (f.st !== 'ko' && (f.kind === 'rat' || f.kind === 'boar' || f.kind === 'cop')) f.st = 'out';
   cineIntro(B.name, B.sub, '#ff3b3b'); sfx.warn(); trauma(0.4);
@@ -605,7 +665,7 @@ function bossHit(dmg, how) {
   return true;
 }
 function bossDown() {
-  G.calmT = 6;
+  G.calmT = 6; GA.track('ga_boss_down', { boss: G.boss.kind, fight_s: Math.round(G.t - (G.bossStartT || G.t)), hp_player: G.hp });
   const b = G.boss; b.st = 'dead'; b.t = 0; b.vy = b.kind === 'tusk' ? 1000 : 0; b.rot = 0; b.rv = -6; b.tele = 0;
   panelShot('K.O.!', '#ff3b3b', b.x, bossY(b), true);
   banner('BOSS DOWN', '#8cff3a', '+5,000'); addScore(5000); addNitro(100); G.stats.bosses++; sfx.boom(); hitstop(0.18); bulletTime(1.1); trauma(1); G.zoomKick = 0.12;
@@ -870,6 +930,7 @@ function boomAt(x, y) {
   if (G.boss && bossLive() && Math.abs(G.boss.x - x) < 260) bossHit(2, 'PAINT BOMB!');
 }
 function apeRage() {
+  GA.once('rage', { t: Math.round(G.t) });
   const h = G.hero; G.nitro = 0; G.nitroT = G.rageTime || 4.5; G.stats.rages++;
   panelShot('APE RAGE!', '#ff2d8a', h.x + 40, GROUND - 140 - h.y, true);
   banner('APE RAGE', '#ff2d8a', 'smash everything'); sfx.nitro(); sfx.drop(); hitstop(0.14); trauma(1); G.zoomKick = 0.14; buzz(120);
@@ -1092,7 +1153,7 @@ function update(dt) {
     for (const tg of G.tags) if (!tg.done && tagInRange(tg)) {
       const tx = tg.x + tg.w / 2, ty = 310; for (let i = 0; i < 3; i++) { const sx = h.x + 70, sy = GROUND - 160 - h.y, d = Math.hypot(tx - sx, ty - sy) || 1, sp = rnd(900, 1200); P({ k: 'blob', x: sx, y: sy, vx: (tx - sx) / d * sp + rnd(-60, 60), vy: (ty - sy) / d * sp + rnd(-60, 60), r: rnd(3, 6), life: Math.min(0.5, d / sp), c: [META.tag.fill, META.tag.line, '#ffffff'][i], g: 0 }); }
       if (Math.random() < 0.4) P({ k: 'blob', x: tx + rnd(-tg.w / 2, -tg.w / 2 + tg.w * tg.p), y: ty + rnd(-50, 50), vx: 0, vy: rnd(20, 60), r: rnd(3, 6), life: 0.8, c: META.tag.fill, g: 0 });
-      tg.p += dt / 0.55; if (tg.p >= 1) { tg.done = true; tg.doneT = 0; trauma(0.2); shock(tx, ty, META.tag.fill); addNitro(25); addScore(500); bumpCombo(); crime(0.7); G.stats.tags++; word('TAGGED!', tg.x + tg.w / 2, 185, '#8cff3a', 1.2); sfx.perfect(); paint(tg.x + tg.w / 2, 310, 30, 300); }
+      tg.p += dt / 0.55; if (tg.p >= 1) { tg.done = true; tg.doneT = 0; GA.once('tag', { t: Math.round(G.t) }); trauma(0.2); shock(tx, ty, META.tag.fill); addNitro(25); addScore(500); bumpCombo(); crime(0.7); G.stats.tags++; word('TAGGED!', tg.x + tg.w / 2, 185, '#8cff3a', 1.2); sfx.perfect(); paint(tg.x + tg.w / 2, 310, 30, 300); }
     }
   } else if (IN.spray && G.cans <= 0 && !(G.noAmmoT > 0)) { word('NO PAINT!', h.x + 60, GROUND - 240, '#aaaaaa', 0.7); G.noAmmoT = 1; }
   if (G.noAmmoT > 0) G.noAmmoT -= dt;
@@ -1208,7 +1269,7 @@ function gameOver() {
   const s = G.stats, rows = [['Score', Math.round(G.score).toLocaleString()], ['Best', Math.round(best).toLocaleString()], ['Distance', Math.round(G.dist / 100) + ' m'], ['Tags', s.tags], ['KOs', s.kos], ['Cops down', s.cops], ['Best trick', s.bestTrick.toLocaleString()], ['Max wanted', '★'.repeat(s.maxWanted) || '–'], ['Bosses', s.bosses], ['Escapes', s.escapes]];
   const st = $('stats'); st.textContent = '';
   for (const [k, v] of rows) { const d = document.createElement('div'), b = document.createElement('b'), sp = document.createElement('span'); b.textContent = v; sp.textContent = k; d.append(b, sp); st.append(d); }
-  const rep = runRep(); META.rep += rep; saveMeta(); $('repLine').textContent = `+${rep} REP · ${META.rep} REP to spend in the Garage`;
+  const rep = runRep(); META.rep += rep; saveMeta(); GA.track('ga_run_end', Object.assign(runSummary('death'), { rep_earned: rep })); $('repLine').textContent = `+${rep} REP · ${META.rep} REP to spend in the Garage`;
   bulletTime(1); setTimeout(() => overEl.classList.remove('hidden'), 900);
 }
 
@@ -1506,7 +1567,7 @@ let last = performance.now(), acc = 0;
 let errCount = 0;
 function frame(now) {
   requestAnimationFrame(frame);
-  try { tick(now); errCount = 0; } catch (e) { errCount++; console.warn('Greenape recovered from an error:', e); heal(); if (errCount > 30) { try { reset(); } catch (_) {} } }
+  try { tick(now); errCount = 0; } catch (e) { errCount++; console.warn('Greenape recovered from an error:', e); GA.track('ga_error', { msg: String(e && e.message || e).slice(0, 120), where: 'loop' }); heal(); if (errCount > 30) { try { reset(); } catch (_) {} } }
 }
 function heal() {
   const h = G.hero; for (const k of ['x', 'y', 'vx', 'vy', 'rot', 'sus', 'susV']) if (!isFinite(h[k])) h[k] = k === 'x' ? 240 : 0;
@@ -1516,6 +1577,10 @@ function heal() {
 }
 function tick(now) {
   const rdt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now; adapt(rdt * 1000);
+  if (G.running && !G.paused && !document.hidden) {
+    pingT += rdt; if (pingT >= 60) { pingT = 0; GA.track('ga_ping', { minute: Math.round(G.t / 60), level: G.level, district: DISTRICTS[G.district].name }); }
+    if (!perf.sent) { perf.n++; perf.ms += rdt * 1000; if (perf.n >= 1200) { perf.sent = true; GA.track('ga_perf', { fps: Math.round(1000 / (perf.ms / perf.n)), res_scale: RS, hi_quality: Q.hi }); } }
+  }
   pollPad();
   if (G.running && !G.paused) {
     if (G.slowT > 0) G.slowT -= rdt;
@@ -1553,6 +1618,12 @@ function start(daily) {
   reset(); applyUpgrades(); G.running = true; intensity = 1; acc = 0; $('clipBox').classList.add('hidden'); recStop(false); recStart();
   titleEl.classList.add('hidden'); overEl.classList.add('hidden'); pauseEl.classList.add('hidden');
   banner(mode === 'daily' ? 'DAILY RUN' : 'RIDE', '#8cff3a', mode === 'daily' ? DAILY.text : 'tag the city'); showControls();
+  runNo++; perf.n = 0; perf.ms = 0; perf.sent = false; pingT = 0;
+  const u = META.up; GA.track('ga_run_start', { mode, run_in_session: runNo, ref: GA.ref(), upgrade_levels: u.engine + u.armor + u.tank + u.rage, custom_tag: META.tag.text !== 'GREENAPE', input: IN.device, orientation: innerWidth > innerHeight ? 'landscape' : 'portrait' });
+}
+let runNo = 0, pingT = 0; const perf = { n: 0, ms: 0, sent: false };
+function runSummary(ended) {
+  const s = G.stats; return { ended, mode, score: Math.round(G.score), duration_s: Math.round(G.t), distance_m: Math.round(G.dist / 100), level: G.level, district: DISTRICTS[G.district].name, last_hit: G.lastHit || 'none', kos: s.kos, tags: s.tags, cops: s.cops, bosses: s.bosses, escapes: s.escapes, rages: s.rages, flips: s.flips, best_trick: s.bestTrick, max_wanted: s.maxWanted, goal_done: mode === 'daily' ? !!G.goalDone : null };
 }
 function togglePause(force) {
   if (!G.running) return; G.paused = force !== undefined ? force : !G.paused;
@@ -1560,11 +1631,11 @@ function togglePause(force) {
   pauseEl.classList.toggle('hidden', !G.paused); intensity = G.paused ? 0 : 1; showControls();
   IN.spray = false; downSrc.clear(); IN.down = false;
 }
-function toMenu() { recStop(false); G.running = false; G.paused = false; G.over = false; intensity = 0; reset(); pauseEl.classList.add('hidden'); overEl.classList.add('hidden'); titleEl.classList.remove('hidden'); showControls(); bestLine(); }
+function toMenu() { if (G.running) GA.track('ga_run_end', runSummary('quit')); recStop(false); G.running = false; G.paused = false; G.over = false; intensity = 0; reset(); pauseEl.classList.add('hidden'); overEl.classList.add('hidden'); titleEl.classList.remove('hidden'); showControls(); bestLine(); }
 function bestLine() { let b = 0; try { b = +localStorage.getItem('ga_best') || 0; } catch (e) {} $('bestLine').textContent = b ? 'Best run: ' + Math.round(b).toLocaleString() : (isTouch ? 'Touch: stick on the left, A B X Y on the right.' : 'Keyboard or controller. Press Enter to ride.'); }
 bestLine();
 $('playBtn').addEventListener('click', () => start(false)); $('againBtn').addEventListener('click', () => start());
-$('restartBtn').addEventListener('click', () => start());
+$('restartBtn').addEventListener('click', () => { if (G.running) GA.track('ga_run_end', runSummary('restart')); start(); });
 $('dailyBtn').addEventListener('click', () => start(true));
 function openGarage() {
   titleEl.classList.add('hidden'); $('garage').classList.remove('hidden'); renderGarage();
@@ -1577,11 +1648,11 @@ function renderGarage() {
     const b = document.createElement('b'); b.textContent = u.name + ' · LV ' + lv; const sp = document.createElement('span'); sp.textContent = lv >= 5 ? u.desc(lv) : 'Next: ' + u.desc(lv + 1);
     const pips = document.createElement('div'); pips.className = 'pips'; for (let i = 0; i < 5; i++) { const p = document.createElement('i'); if (i < lv) p.className = 'on'; pips.append(p); }
     const btn = document.createElement('button'); const cost = COST[lv];
-    if (lv >= 5) { btn.textContent = 'MAXED'; btn.disabled = true; } else { btn.textContent = cost + ' REP'; btn.disabled = META.rep < cost; btn.addEventListener('click', () => { if (META.rep < cost) return; META.rep -= cost; META.up[k]++; saveMeta(); initAudio(); sfx.power(); renderGarage(); }); }
+    if (lv >= 5) { btn.textContent = 'MAXED'; btn.disabled = true; } else { btn.textContent = cost + ' REP'; btn.disabled = META.rep < cost; btn.addEventListener('click', () => { if (META.rep < cost) return; GA.track('ga_garage_buy', { item: k, level: lv + 1, cost }); META.rep -= cost; META.up[k]++; saveMeta(); initAudio(); sfx.power(); renderGarage(); }); }
     d.append(b, sp, pips, btn); box.append(d);
   }
 }
-$('garageBtn').addEventListener('click', openGarage);
+$('garageBtn').addEventListener('click', () => { GA.track('ga_open', { screen: 'garage', rep: META.rep }); openGarage(); });
 $('garageDone').addEventListener('click', () => { $('garage').classList.add('hidden'); titleEl.classList.remove('hidden'); bestLine(); });
 const tp = $('tagPrev'), tpx = tp.getContext('2d'), draft = { ...META.tag };
 function renderTag() {
@@ -1596,8 +1667,8 @@ function buildTagUI() {
   mk('tagFonts', TAG_FONTS, 'font'); mk('tagFill', TAG_COLS, 'fill', true); mk('tagLine', TAG_COLS, 'line', true); renderTag();
 }
 $('tagText').addEventListener('input', e => { draft.text = e.target.value.toUpperCase().replace(/[^A-Z0-9 !?&$#@.-]/g, '').slice(0, 12); renderTag(); });
-$('tagBtn').addEventListener('click', () => { Object.assign(draft, META.tag); titleEl.classList.add('hidden'); $('tagger').classList.remove('hidden'); buildTagUI(); if (document.fonts) document.fonts.ready.then(renderTag); });
-$('tagDone').addEventListener('click', () => { META.tag = { ...draft, text: draft.text.trim() || 'GREENAPE' }; saveMeta(); $('tagger').classList.add('hidden'); titleEl.classList.remove('hidden'); }); $('dailyBtn').textContent = 'Daily: ' + DAILY.text;
+$('tagBtn').addEventListener('click', () => { GA.track('ga_open', { screen: 'tag' }); Object.assign(draft, META.tag); titleEl.classList.add('hidden'); $('tagger').classList.remove('hidden'); buildTagUI(); if (document.fonts) document.fonts.ready.then(renderTag); });
+$('tagDone').addEventListener('click', () => { META.tag = { ...draft, text: draft.text.trim() || 'GREENAPE' }; GA.track('ga_tag_saved', { font: META.tag.font, fill: META.tag.fill, custom_text: META.tag.text !== 'GREENAPE' }); saveMeta(); $('tagger').classList.add('hidden'); titleEl.classList.remove('hidden'); }); $('dailyBtn').textContent = 'Daily: ' + DAILY.text;
 const recOpt = $('recOpt'); recOpt.checked = REC.on; if (!recSupported()) recOpt.parentElement.classList.add('hidden'); recOpt.addEventListener('change', () => { REC.on = recOpt.checked; try { localStorage.setItem('ga_rec', REC.on ? '1' : '0'); } catch (e) {} });
 $('bragBtn').addEventListener('click', async e => { const btn = e.currentTarget, s = G.stats, txt = `${META.tag.text} scored ${Math.round(G.score).toLocaleString()} in GREENAPE 🦍 ${s.tags} tags · ${s.kos} KOs · ${s.cops} cops down · ${s.bosses} bosses · best trick ${s.bestTrick.toLocaleString()}` + (mode === 'daily' ? ` · Daily ${dayKey} ${G.goalDone ? '✓' : ''}` : ''); try { await navigator.clipboard.writeText(txt); btn.textContent = 'Copied!'; } catch (err) { btn.textContent = 'Copy failed'; } setTimeout(() => btn.textContent = 'Copy brag', 1600); }); $('resumeBtn').addEventListener('click', () => togglePause(false));
 $('menuBtn').addEventListener('click', toMenu); $('menuBtn2').addEventListener('click', toMenu);

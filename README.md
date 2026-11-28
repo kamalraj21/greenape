@@ -38,6 +38,10 @@ then visit http://localhost:8000. (Opening the file directly may block the image
 - Garage: spend REP earned each run on upgrades.
 - Daily challenge and a highlight clip at the end of each run.
 
+## Analytics
+
+Anonymous gameplay analytics via PostHog: see [ANALYTICS.md](ANALYTICS.md). No personal data; nothing is sent from localhost; add `?analytics=off` to disable.
+
 ## Project layout
 
 - `index.html`: the whole game (HTML, CSS and JavaScript in one file). Search for `// =====` headings to find sections: config, districts, bosses, police escape, weapons, meta, update, draw.
