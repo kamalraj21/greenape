@@ -35,6 +35,8 @@ then visit http://localhost:8000. (Opening the file directly may block the image
 - Districts: Old Town, Neon Market, Subway and The Docks, each with its own hazard, enemy mix, music key and boss.
 - Subway: lights go out every few seconds (trust the warning rings), trains roar past behind you, flare riders throw flares you have to jump, and the Rail King boss rams with a plough and swings a pipe.
 - Smart combat: button mashing gets punished. Missed punches leave you open, rats block spam, punching during a wind-up counters for double damage, chains come high (duck) or low (jump), and boars can feint.
+- Riders: each player on a device gets their own save (garage, REP, tag, best score, unlocked districts). Pick a style on first launch: Rider (with tips), Kid (Cartoon mode) or Pro (no tips). Up to six riders per device. Saves stay in the browser on that device; nothing is uploaded.
+- District select: beat a district's boss to unlock the next one, then start any run there. Daily runs always start in Old Town.
 - Every run opens differently (rat pack, ambush, traffic, tag run or hot start), and the game avoids repeating the same threat three times in a row.
 - Stunts, weapons (bat, paint bombs), Ape Rage, power-ups.
 - Tag designer: your own tag appears on every wall you spray.

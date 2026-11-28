@@ -16,7 +16,10 @@ Greenape sends events to the same PostHog project as Koi Sanctuary (US cloud). T
 
 | Event | When | Key properties |
 |---|---|---|
-| `ga_run_start` | Every run starts | `cartoon` (true/false), `mode` (normal/daily), `opener` (ratpack/ambush/traffic/tagrun/hot), `run_in_session`, `ref`, `upgrade_levels`, `custom_tag`, `input` (touch/kb/pad), `orientation` |
+| `ga_run_start` | Every run starts | `cartoon` (true/false), `mode` (normal/daily), `opener` (ratpack/ambush/traffic/tagrun/hot), `start_district`, `rider` (rider/kid/pro style, never the name), `riders_on_device`, `run_in_session`, `ref`, `upgrade_levels`, `custom_tag`, `input` (touch/kb/pad), `orientation` |
+| `ga_profile` | A rider is created, switched or removed | `action`, `kind` (rider/kid/pro). Names are never sent. |
+| `ga_unlock` | A district unlocks | `district` |
+| `ga_district_pick` | Player picks a start district | `district` |
 | `ga_run_end` | Death, quit to menu, or restart | `ended`, `score`, `duration_s`, `distance_m`, `level`, `district`, `last_hit`, `kos`, `tags`, `cops`, `bosses`, `escapes`, `rages`, `flips`, `best_trick`, `max_wanted`, `goal_done`, `rep_earned` (death only) |
 | `ga_hit` | Player loses a heart (max 25 per session) | `src` (chain, gun, taxi, ram, block, spike, stall, hook, molly, snipe, strafe, bail), `level`, `district`, `hp_left`, `wanted`, `t` |
 | `ga_boss_start` / `ga_boss_down` | Boss appears / is beaten | `boss` (tusk/chopper), `nth`, `fight_s`, `hp_player` |

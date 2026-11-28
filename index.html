@@ -88,6 +88,17 @@ button{font:inherit;color:inherit}
 .lbl{font-size:15px;display:block;margin-bottom:4px}.chips{display:flex;gap:8px;flex-wrap:wrap}
 .chip{min-height:44px;min-width:44px;border-radius:10px;border:2px solid #ffffff33;background:#ffffff0d;color:#fff;cursor:pointer;padding:0 12px;font-size:20px}
 .chip.sel{border-color:#fff;box-shadow:0 0 0 2px var(--pink)}.chip.sw{padding:0;width:44px}
+.pchip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;border:2px solid #ffffff44;background:#ffffff12;color:#fff;font-size:18px;cursor:pointer;margin:0 0 8px}
+.pchip span{color:#fffa;font-size:14px}
+.dsel{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;margin:2px 0 10px}
+.dsel .lbl{display:inline;margin:0 4px 0 0;color:#fffc}
+.dsel .chip{font:20px/1 "Bebas Neue",sans-serif;letter-spacing:.05em}.dsel .chip:disabled{opacity:.42;cursor:default}
+.plist,.presets{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin:10px 0}
+.pcard{position:relative;min-width:124px;min-height:72px;border-radius:14px;border:2px solid #ffffff33;background:#ffffff0d;color:#fff;font-size:22px;cursor:pointer;padding:10px 14px}
+.pcard.sel{border-color:var(--lime);box-shadow:0 0 0 2px #8cff3a55}
+.pcard small{display:block;font-size:13px;color:#fffb;margin-top:4px;max-width:170px}
+.pdel{position:absolute;top:-12px;right:-12px;width:40px;height:40px;border-radius:20px;border:2px solid #000;background:#ff3b3b;color:#fff;font-size:18px;cursor:pointer}
+#profName{min-height:46px;border-radius:10px;border:2px solid #ffffff33;background:#ffffff10;color:#fff;font-size:18px;padding:0 12px;width:min(320px,90%)}
 .rot{display:none;font-size:14px;color:#fffb;margin-top:8px}
 @media(orientation:portrait) and (pointer:coarse){.rot{display:block}}
 @media(max-height:500px){.logo{font-size:64px}.tag{margin:6px 0 10px;font-size:16px}.how{font-size:13px;gap:6px;margin:8px 0}.panel{padding:14px}.panel h2{font-size:52px}.stats b{font-size:28px}}
@@ -113,6 +124,8 @@ button{font:inherit;color:inherit}
   <div class="tbox">
     <h1 class="logo">Greenape</h1>
     <p class="tag">Tag the city. <em>Outrun the cops.</em> Wreck the gangs. Pull stunts nobody believes.</p>
+    <button class="pchip" id="profBtn" aria-label="Switch rider"></button>
+    <div class="dsel" id="dsel"></div>
     <div class="row">
       <button class="btn main" id="playBtn">Ride</button>
       <button class="btn ghost" id="howBtn" aria-expanded="false">How to play</button>
@@ -139,6 +152,17 @@ button{font:inherit;color:inherit}
   </div>
 </div>
 
+<div class="screen hidden" id="profiles">
+  <div class="panel">
+    <h2>Who's riding?</h2>
+    <div class="plist" id="profList"></div>
+    <p class="lbl" id="newLbl" style="margin-top:12px">New rider: pick a style</p>
+    <div class="row"><input id="profName" maxlength="12" placeholder="Name (optional)" autocomplete="off" spellcheck="false" aria-label="Rider name"></div>
+    <div class="presets" id="presets"></div>
+    <p class="small">Each rider keeps their own garage, REP, tag, best score and unlocked districts on this device.</p>
+    <div class="row"><button class="btn ghost" id="profClose">Back</button></div>
+  </div>
+</div>
 <div class="screen hidden" id="garage">
   <div class="panel">
     <h2>Garage</h2>
@@ -256,9 +280,35 @@ const GROUND = C.GROUND;
 const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
 
 // ================= assets =================
+// ================= rider profiles: one save per rider on this device =================
+const PRESETS = {
+  rider: { face: '🦍', name: 'Rider', toon: false, tips: true, blurb: 'Full street mode, with tips' },
+  kid: { face: '🧒', name: 'Kid', toon: true, tips: true, blurb: 'Cartoon mode: paint, no fire' },
+  pro: { face: '😎', name: 'Pro', toon: false, tips: false, blurb: 'No tips, straight into it' },
+};
+const PROF = (() => { let d = null; try { d = JSON.parse(localStorage.getItem('ga_profiles') || 'null'); } catch (e) {} return d && Array.isArray(d.list) && d.list.length ? d : { cur: null, list: [] }; })();
+function saveProfiles() { try { localStorage.setItem('ga_profiles', JSON.stringify(PROF)); } catch (e) {} }
+const curProf = () => PROF.list.find(p => p.id === PROF.cur) || PROF.list[0] || null;
+const pk = (k, p = curProf()) => !p || p.id === 'p1' ? k : k + '@' + p.id; // first rider keeps the old keys, so existing saves carry over
+function lsGet(k) { try { return localStorage.getItem(pk(k)); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(pk(k), v); } catch (e) {} }
+function makeProfile(kind, name, keepToon) {
+  const P = PRESETS[kind] || PRESETS.rider, id = PROF.list.some(p => p.id === 'p1') ? 'p' + Date.now().toString(36) : 'p1';
+  const p = { id, kind, face: P.face, name: (String(name || '').trim() || P.name).slice(0, 12), tips: P.tips, start: 0 };
+  PROF.list.push(p); PROF.cur = id; saveProfiles(); if (!keepToon) lsSet('ga_toon', P.toon ? '1' : '0'); return p;
+}
+let needPick = false;
+try {
+  const q = new URLSearchParams(location.search).get('cartoon');
+  if (!PROF.list.length) {
+    if (localStorage.getItem('ga_meta') || localStorage.getItem('ga_best')) makeProfile('rider', 'Player 1', true); // returning player: keep their save
+    else if (q === '1') makeProfile('kid');
+    else needPick = true;
+  }
+} catch (e) {}
 // ================= Cartoon mode: kid-friendly swap, same gameplay =================
 let TOON = false;
-try { const q = new URLSearchParams(location.search).get('cartoon'); if (q === '1' || q === '0') localStorage.setItem('ga_toon', q); TOON = localStorage.getItem('ga_toon') === '1'; } catch (e) {}
+try { const q = new URLSearchParams(location.search).get('cartoon'); if (q === '1' || q === '0') lsSet('ga_toon', q); TOON = lsGet('ga_toon') === '1'; } catch (e) {}
 const TT = [['MOLOTOV', 'PAINT BALLOON'], ['HIGH LASER', 'HIGH PAINT SHOT'], ['LOW LASER', 'LOW PAINT SHOT'], ['SNIPER', 'PAINT SHOT'], ['STRAFE RUN', 'PAINT RUN'], ['BLAM!', 'SPLAT!'], ['TORCHED!', 'SPLATTED!'], ['SCORCHED!', 'SPLATTED!'], ['FLARE INCOMING', 'PAINT FLARE'], ['SNIPED!', 'PAINTED!'], ['STRAFED!', 'SPLASHED!'], ['BUSTED UP!', 'SPLAT ATTACK!'], ['COP DOWN!', 'COP SPLATTED!'], ['SMASHED!', 'BONK!'], ['SMASH!', 'BONK!'], ['HOME RUN!', 'BOINK!'], ['RAMMED!', 'BUMPED!'], ['WIPEOUT!', 'OOPS!'], ['BAT ×', 'FOAM BAT ×']];
 function tt(s) { if (!TOON || typeof s !== 'string') return s; if (s === 'BAT') return 'FOAM BAT'; for (const [a, b] of TT) if (s.includes(a)) s = s.split(a).join(b); return s; }
 const IMG = {}, WHITE = {}, RED = {};
@@ -295,7 +345,7 @@ function adapt(ms) {
 // ================= audio =================
 let AC = null, master, musicBus, musicLP, sfxBus, noiseBuf, delay, eng = null, siren = null, soundOn = true;
 try { soundOn = localStorage.getItem('ga_sound') !== '0'; } catch (e) {}
-const toonOpts = [$('toonOpt'), $('toonOpt2')]; toonOpts.forEach(o => { o.checked = TOON; o.addEventListener('change', () => { TOON = o.checked; toonOpts.forEach(x => x.checked = TOON); try { localStorage.setItem('ga_toon', TOON ? '1' : '0'); } catch (e) {} GA.track('ga_toon', { on: TOON }); }); });
+const toonOpts = [$('toonOpt'), $('toonOpt2')]; toonOpts.forEach(o => { o.checked = TOON; o.addEventListener('change', () => { TOON = o.checked; toonOpts.forEach(x => x.checked = TOON); lsSet('ga_toon', TOON ? '1' : '0'); GA.track('ga_toon', { on: TOON }); }); });
 const soundOpts = [$('soundOpt'), $('soundOpt2')]; soundOpts.forEach(o => { o.checked = soundOn; o.addEventListener('change', () => setSound(o.checked)); });
 function setSound(on) { soundOn = on; soundOpts.forEach(o => o.checked = on); try { localStorage.setItem('ga_sound', on ? '1' : '0'); } catch (e) {} if (master) master.gain.setTargetAtTime(on ? 0.9 : 0, AC.currentTime, 0.05); }
 const BPM = 172, STEP16 = 60 / BPM / 4;
@@ -469,7 +519,7 @@ function dodged(perfect) {
   else { word('CLOSE!', h.x + 40, GROUND - 225 - h.y, '#ffffff', 0.7); addNitro(8); addScore(60); }
 }
 function checkPerfect(action) { const prev = G.lastPress[action] ?? -9; G.lastPress[action] = G.t; if (G.t - prev < 0.45) return; for (const f of G.foes) if (f.tele > 0 && f.need === action && f.tele < 0.33) f.perfect = true; const b = G.boss; if (b && b.tele > 0 && b.need === action && b.tele < 0.33) b.perfect = true; }
-function prompt(type, text) { if (G.seen[type]) return; G.seen[type] = true; G.prompt = { text: tt(text), t: 0 }; bulletTime(0.55); }
+function prompt(type, text) { if (G.seen[type] || (curProf() && curProf().tips === false)) return; G.seen[type] = true; G.prompt = { text: tt(text), t: 0 }; bulletTime(0.55); }
 function startTele(f, need, dur) { dur = Math.max(0.8, dur * 0.92); f.tele = dur; f.teleMax = dur; f.need = need; f.perfect = false; sfx.warn(); }
 
 // ================= spawning =================
@@ -695,8 +745,12 @@ function bossDown() {
   banner('BOSS DOWN', '#8cff3a', '+5,000'); addScore(5000); addNitro(100); G.stats.bosses++; sfx.boom(); hitstop(0.18); bulletTime(1.1); trauma(1); G.zoomKick = 0.12;
   const by = bossY(b); debris(b.x, by, 24); smoke(b.x, by, 16, '#333');
   for (let i = 0; i < 14; i++) P({ k: 'flame', x: b.x + rnd(-80, 80), y: by + rnd(-40, 40), vx: rnd(-200, 100), vy: rnd(-260, -60), r: rnd(12, 26), life: rnd(0.4, 0.7), g: -100 });
+  unlockDistrict(ROUTE[(ROUTE.indexOf(G.district) + 1) % ROUTE.length]);
   const runRef = G; setTimeout(() => { if (G === runRef && G.running) nextDistrict(); }, 1800);
 }
+function unlocked() { let u = [0]; try { u = JSON.parse(lsGet('ga_unlock') || '[0]'); } catch (e) {} if (!u.includes(0)) u.push(0); return u; }
+function unlockDistrict(d) { const u = unlocked(); if (u.includes(d)) return; u.push(d); lsSet('ga_unlock', JSON.stringify(u)); GA.track('ga_unlock', { district: DISTRICTS[d].name }); setTimeout(() => word('UNLOCKED: ' + DISTRICTS[d].name, VW / 2, 200, '#22e0ff', 1), 900); }
+function startDistrict() { const p = curProf(), d = p ? p.start || 0 : 0; return unlocked().includes(d) ? d : 0; }
 function updBoss(b, dt) {
   const h = G.hero; if (b.kb) b.kb *= Math.exp(-9 * dt); if (b.recoil) b.recoil *= Math.exp(-10 * dt); b.t += dt; if (b.flashT > 0) b.flashT -= dt; if (b.tele > 0) b.tele -= dt;
   const low = b.hp < b.max / 2;
@@ -834,8 +888,10 @@ function showClip() {
 
 // ================= meta: REP, garage, tag =================
 const META = { rep: 0, up: { engine: 0, armor: 0, tank: 0, rage: 0 }, tag: { text: 'GREENAPE', font: 'Permanent Marker', fill: '#8cff3a', line: '#ff2d8a' } };
-try { const m = JSON.parse(localStorage.getItem('ga_meta') || 'null'); if (m) { META.rep = +m.rep || 0; Object.assign(META.up, m.up || {}); Object.assign(META.tag, m.tag || {}); } } catch (e) {}
-function saveMeta() { try { localStorage.setItem('ga_meta', JSON.stringify(META)); } catch (e) {} }
+const META_DEF = JSON.stringify(META);
+function loadMeta() { const d = JSON.parse(META_DEF); META.rep = d.rep; META.up = d.up; META.tag = d.tag; try { const m = JSON.parse(lsGet('ga_meta') || 'null'); if (m) { META.rep = +m.rep || 0; Object.assign(META.up, m.up || {}); Object.assign(META.tag, m.tag || {}); } } catch (e) {} }
+loadMeta();
+function saveMeta() { lsSet('ga_meta', JSON.stringify(META)); }
 const UPS = {
   engine: { name: 'Engine', desc: lv => `Top speed +${lv * 60} · Rage lasts +${(lv * 0.3).toFixed(1)}s` },
   armor: { name: 'Armor', desc: lv => lv >= 4 ? '4 hearts + start with a shield' : lv >= 2 ? 'Start with a shield' : lv ? 'Shield lasts 2 hits' : 'Stock' },
@@ -1385,9 +1441,9 @@ function updFoe(f, dt) {
 
 function gameOver() {
   G.running = false; G.over = true; intensity = 0; showControls();
-  let best = 0; try { best = +localStorage.getItem('ga_best') || 0; if (G.score > best) { best = G.score; localStorage.setItem('ga_best', best); } } catch (e) {}
+  let best = +lsGet('ga_best') || 0; if (G.score > best) { best = G.score; lsSet('ga_best', String(Math.round(best))); }
   recStop(true);
-  if (mode === 'daily') { let db = 0; try { db = +localStorage.getItem('ga_daily_' + dayKey) || 0; if (G.score > db) { db = G.score; localStorage.setItem('ga_daily_' + dayKey, db); } } catch (e) {} $('dailyRes').textContent = 'Daily challenge: ' + DAILY.text + (G.goalDone ? ' ✓ done' : ' ✗ not yet') + ' · Today\'s best ' + Math.round(db).toLocaleString(); } else $('dailyRes').textContent = '';
+  if (mode === 'daily') { let db = +lsGet('ga_daily_' + dayKey) || 0; if (G.score > db) { db = G.score; lsSet('ga_daily_' + dayKey, String(Math.round(db))); } $('dailyRes').textContent = 'Daily challenge: ' + DAILY.text + (G.goalDone ? ' ✓ done' : ' ✗ not yet') + ' · Today\'s best ' + Math.round(db).toLocaleString(); } else $('dailyRes').textContent = '';
   $('overTitle').textContent = ['ram', 'block', 'snipe', 'strafe'].includes(G.lastHit) ? 'Busted' : G.lastHit === 'bail' ? 'Bailed' : 'Wrecked';
   const s = G.stats, rows = [['Score', Math.round(G.score).toLocaleString()], ['Best', Math.round(best).toLocaleString()], ['Distance', Math.round(G.dist / 100) + ' m'], ['Tags', s.tags], ['KOs', s.kos], ['Cops down', s.cops], ['Best trick', s.bestTrick.toLocaleString()], ['Max wanted', '★'.repeat(s.maxWanted) || '–'], ['Bosses', s.bosses], ['Escapes', s.escapes]];
   const st = $('stats'); st.textContent = '';
@@ -1742,11 +1798,12 @@ function start(daily) {
   if (daily === true) mode = 'daily'; else if (daily === false) mode = 'normal';
   SR = mode === 'daily' ? seeded(daySeed) : Math.random;
   try { document.fonts && document.fonts.load('40px "' + META.tag.font + '"'); } catch (e) {}
-  reset(); applyUpgrades(); G.opener = pickOpener(); G.script = OPENERS[G.opener].map(e => e.slice()); G.spawnT = 99; G.running = true; intensity = 1; acc = 0; $('clipBox').classList.add('hidden'); recStop(false); recStart();
+  reset(); applyUpgrades(); G.opener = pickOpener(); G.script = OPENERS[G.opener].map(e => e.slice()); G.spawnT = 99;
+  if (mode !== 'daily') { const d = startDistrict(); if (d) { G.district = G.prevDistrict = d; G.level = 1 + ROUTE.indexOf(d); G.darkCD = 8; } } G.running = true; intensity = 1; acc = 0; $('clipBox').classList.add('hidden'); recStop(false); recStart();
   titleEl.classList.add('hidden'); overEl.classList.add('hidden'); pauseEl.classList.add('hidden');
-  banner(mode === 'daily' ? 'DAILY RUN' : 'RIDE', '#8cff3a', mode === 'daily' ? DAILY.text : 'tag the city'); showControls();
+  banner(mode === 'daily' ? 'DAILY RUN' : G.district ? DISTRICTS[G.district].name : 'RIDE', '#8cff3a', mode === 'daily' ? DAILY.text : G.district ? DISTRICTS[G.district].sub : 'tag the city'); showControls();
   runNo++; perf.n = 0; perf.ms = 0; perf.sent = false; pingT = 0;
-  const u = META.up; GA.track('ga_run_start', { cartoon: TOON, mode, opener: G.opener, run_in_session: runNo, ref: GA.ref(), upgrade_levels: u.engine + u.armor + u.tank + u.rage, custom_tag: META.tag.text !== 'GREENAPE', input: IN.device, orientation: innerWidth > innerHeight ? 'landscape' : 'portrait' });
+  const u = META.up; GA.track('ga_run_start', { cartoon: TOON, mode, opener: G.opener, start_district: DISTRICTS[G.district].name, rider: curProf() ? curProf().kind : 'none', riders_on_device: PROF.list.length, run_in_session: runNo, ref: GA.ref(), upgrade_levels: u.engine + u.armor + u.tank + u.rage, custom_tag: META.tag.text !== 'GREENAPE', input: IN.device, orientation: innerWidth > innerHeight ? 'landscape' : 'portrait' });
 }
 let runNo = 0, pingT = 0; const perf = { n: 0, ms: 0, sent: false };
 function runSummary(ended) {
@@ -1758,9 +1815,58 @@ function togglePause(force) {
   pauseEl.classList.toggle('hidden', !G.paused); intensity = G.paused ? 0 : 1; showControls();
   IN.spray = false; downSrc.clear(); IN.down = false;
 }
-function toMenu() { if (G.running) GA.track('ga_run_end', runSummary('quit')); recStop(false); G.running = false; G.paused = false; G.over = false; intensity = 0; reset(); pauseEl.classList.add('hidden'); overEl.classList.add('hidden'); titleEl.classList.remove('hidden'); showControls(); bestLine(); }
-function bestLine() { let b = 0; try { b = +localStorage.getItem('ga_best') || 0; } catch (e) {} $('bestLine').textContent = b ? 'Best run: ' + Math.round(b).toLocaleString() : (isTouch ? 'Touch: stick on the left, A B X Y on the right.' : 'Keyboard or controller. Press Enter to ride.'); }
+function toMenu() { if (G.running) GA.track('ga_run_end', runSummary('quit')); recStop(false); G.running = false; G.paused = false; G.over = false; intensity = 0; reset(); pauseEl.classList.add('hidden'); overEl.classList.add('hidden'); titleEl.classList.remove('hidden'); showControls(); bestLine(); renderDistricts(); renderTitleProfile(); }
+function bestLine() { const b = +lsGet('ga_best') || 0; $('bestLine').textContent = b ? 'Best run: ' + Math.round(b).toLocaleString() : (isTouch ? 'Touch: stick on the left, A B X Y on the right.' : 'Keyboard or controller. Press Enter to ride.'); }
 bestLine();
+// ----- rider + district pickers -----
+const profEl = $('profiles');
+function renderTitleProfile() { const p = curProf(); $('profBtn').innerHTML = p ? `${p.face} ${p.name.replace(/[<>&]/g, '')} <span>· switch rider</span>` : '🦍 Pick a rider'; }
+function renderDistricts() {
+  const u = unlocked(), p = curProf(), cur = startDistrict(), el = $('dsel'); el.innerHTML = '';
+  if (u.length < 2) { el.classList.add('hidden'); return; } el.classList.remove('hidden');
+  const l = document.createElement('span'); l.className = 'lbl'; l.textContent = 'Start in'; el.appendChild(l);
+  for (const d of ROUTE) {
+    const b = document.createElement('button'), open = u.includes(d); b.className = 'chip' + (d === cur ? ' sel' : ''); b.disabled = !open;
+    b.textContent = (open ? '' : '🔒 ') + DISTRICTS[d].name; b.setAttribute('aria-pressed', d === cur);
+    if (!open) b.title = 'Beat the boss of the district before it';
+    b.addEventListener('click', () => { if (p) { p.start = d; saveProfiles(); } GA.track('ga_district_pick', { district: DISTRICTS[d].name }); renderDistricts(); });
+    el.appendChild(b);
+  }
+}
+function applyProfile() {
+  TOON = lsGet('ga_toon') === '1'; toonOpts.forEach(x => x.checked = TOON); loadMeta(); bestLine(); renderTitleProfile(); renderDistricts();
+}
+function renderProfiles() {
+  const list = $('profList'); list.innerHTML = '';
+  for (const p of PROF.list) {
+    const c = document.createElement('button'); c.className = 'pcard' + (p.id === PROF.cur ? ' sel' : '');
+    c.innerHTML = `${p.face} ${p.name.replace(/[<>&]/g, '')}<small>${(PRESETS[p.kind] || PRESETS.rider).blurb}</small>`;
+    c.addEventListener('click', () => { PROF.cur = p.id; saveProfiles(); GA.track('ga_profile', { action: 'switch', kind: p.kind }); applyProfile(); closeProfiles(); });
+    if (PROF.list.length > 1 && p.id !== PROF.cur) {
+      const x = document.createElement('span'); x.className = 'pdel'; x.textContent = '✕'; x.setAttribute('role', 'button'); x.setAttribute('aria-label', 'Remove ' + p.name);
+      x.addEventListener('click', e => { e.stopPropagation(); if (!confirm('Remove ' + p.name + ' and their save from this device?')) return;
+        try { for (const k of Object.keys(localStorage)) if (p.id !== 'p1' ? k.endsWith('@' + p.id) : (k.startsWith('ga_') && !k.includes('@') && /^(ga_meta|ga_best|ga_toon|ga_unlock|ga_daily_)/.test(k))) localStorage.removeItem(k); } catch (er) {}
+        PROF.list = PROF.list.filter(q => q !== p); saveProfiles(); GA.track('ga_profile', { action: 'remove', kind: p.kind }); renderProfiles(); });
+      c.appendChild(x);
+    }
+    list.appendChild(c);
+  }
+  const full = PROF.list.length >= 6; $('presets').classList.toggle('hidden', full); $('profName').parentElement.classList.toggle('hidden', full);
+  $('newLbl').textContent = full ? 'Six riders max on one device.' : PROF.list.length ? 'New rider: pick a style' : 'Pick a style to start (you can change it later)';
+  $('profClose').classList.toggle('hidden', !PROF.list.length);
+}
+const presetsEl = $('presets');
+for (const [kind, P] of Object.entries(PRESETS)) {
+  const c = document.createElement('button'); c.className = 'pcard'; c.innerHTML = `${P.face} ${P.name}<small>${P.blurb}</small>`;
+  c.addEventListener('click', () => { makeProfile(kind, $('profName').value); $('profName').value = ''; GA.track('ga_profile', { action: 'create', kind, riders: PROF.list.length }); applyProfile(); closeProfiles(); });
+  presetsEl.appendChild(c);
+}
+function openProfiles() { renderProfiles(); titleEl.classList.add('hidden'); profEl.classList.remove('hidden'); }
+function closeProfiles() { profEl.classList.add('hidden'); titleEl.classList.remove('hidden'); }
+$('profBtn').addEventListener('click', () => { GA.track('ga_open', { screen: 'riders' }); openProfiles(); });
+$('profClose').addEventListener('click', closeProfiles);
+applyProfile();
+if (needPick) openProfiles();
 $('playBtn').addEventListener('click', () => start(false)); $('againBtn').addEventListener('click', () => start());
 $('restartBtn').addEventListener('click', () => { if (G.running) GA.track('ga_run_end', runSummary('restart')); start(); });
 $('dailyBtn').addEventListener('click', () => start(true));
