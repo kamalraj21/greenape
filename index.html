@@ -88,6 +88,10 @@ button{font:inherit;color:inherit}
 .lbl{font-size:15px;display:block;margin-bottom:4px}.chips{display:flex;gap:8px;flex-wrap:wrap}
 .chip{min-height:44px;min-width:44px;border-radius:10px;border:2px solid #ffffff33;background:#ffffff0d;color:#fff;cursor:pointer;padding:0 12px;font-size:20px}
 .chip.sel{border-color:#fff;box-shadow:0 0 0 2px var(--pink)}.chip.sw{padding:0;width:44px}
+.spanel{text-align:left;background:#ffffff0d;border-left:4px solid #fff;border-radius:10px;padding:10px 14px;margin:8px 0;font-size:16px;line-height:1.4}.spanel b{display:block;font:18px/1.1 "Bebas Neue",sans-serif;letter-spacing:.05em;margin-bottom:3px}
+.mlist{display:flex;flex-direction:column;gap:8px;margin:10px 0}.mcard{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;border-radius:12px;border:2px solid #ffffff33;background:#ffffff0d;color:#fff;font:22px/1 "Bebas Neue",sans-serif;letter-spacing:.04em;padding:6px 14px;cursor:pointer;text-align:left}.mcard small{font:13px/1.2 Inter,system-ui,sans-serif;color:#fffb}.mcard:disabled{opacity:.45;cursor:default}.mcard.next{border-color:var(--lime)}
+.goals{text-align:left;margin:10px auto;max-width:520px;font-size:16px}.goals div{padding:4px 0}
+.logo.shake{animation:shk .5s}@keyframes shk{20%{transform:rotate(-6deg) scale(1.08)}40%{transform:rotate(5deg)}60%{transform:rotate(-4deg)}80%{transform:rotate(2deg)}}
 .pchip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;border:2px solid #ffffff44;background:#ffffff12;color:#fff;font-size:18px;cursor:pointer;margin:0 0 8px}
 .pchip span{color:#fffa;font-size:14px}
 .dsel{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;margin:2px 0 10px}
@@ -128,6 +132,7 @@ button{font:inherit;color:inherit}
     <div class="dsel" id="dsel"></div>
     <div class="row">
       <button class="btn main" id="playBtn">Ride</button>
+      <button class="btn main" id="storyBtn" style="background:#ffd23a">Story</button>
       <button class="btn ghost" id="howBtn" aria-expanded="false">How to play</button>
     </div>
     <div class="row" style="margin-top:10px">
@@ -141,6 +146,8 @@ button{font:inherit;color:inherit}
       <div><b>Cops</b>Stars rise when you tag and fight. 1–2★ cruisers ram from behind (jump, then spray them). 3★ roadblocks. 4★ SWAT drops spikes. 5★ chopper snipes. Ride through a tunnel to hide, or a respray shop (3 paint) to wipe your stars.</div>
       <div><b>Weapons + Rage</b>Crates drop a bat (home-run hits) or paint bombs (throw with B). Fill RAGE and hit Y for an Ape Rage shockwave.</div>
       <div><b>Stunts</b>Ramps launch you. In the air: A = backflip, B = superman, hold X = sky tag. Chain them, land clean. ↑ on the ground = wheelie.</div>
+      <div><b>Story mode</b>Banana Republic, chapter 1: seven missions across the city, told over pirate radio. Each mission has its own goals, like spraying stencils (peace sign, ape face, no-peel banana, fist), losing the cops or beating a boss.</div>
+      <div><b>Secrets</b>There are hidden Easter eggs. <span id="eggCount"></span></div>
       <div><b>Districts + bosses</b>Old Town (Big Tusk) → Neon Market (Air Unit 9) → Rooftops (Big Dozer: jump his ram, read his throws, punch when he overheats) → Subway (Rail King) → The Docks. Beat a boss to unlock the next district. Rooftops: jump the gaps and AC units; the Roof Raccoon strings tripwires (high = duck, low = jump).</div>
       <div><b>Cartoon mode</b>Kid-friendly option: guns become toy paint blasters, molotovs become paint balloons, fire becomes confetti. Same game. Share with ?cartoon=1 to open in this mode.</div>
       <div><b>Power-ups</b>Shield, Boombox (bass drop wipes the screen), Magnet, Hype ×2.</div>
@@ -152,6 +159,13 @@ button{font:inherit;color:inherit}
   </div>
 </div>
 
+<div class="screen hidden" id="story">
+  <div class="panel">
+    <h2 id="stTitle">Story</h2>
+    <div id="stBody"></div>
+    <div class="row" id="stBtns"></div>
+  </div>
+</div>
 <div class="screen hidden" id="profiles">
   <div class="panel">
     <h2>Who's riding?</h2>
@@ -336,6 +350,7 @@ function makeCaches() {
 }
 addEventListener('resize', resize); resize();
 function adapt(ms) {
+  if (typeof RETRO !== 'undefined' && RETRO) return;
   Q.ft.push(ms); if (Q.ft.length < 45) return; const avg = Q.ft.reduce((a, b) => a + b) / Q.ft.length; Q.ft.length = 0;
   if (avg > 21 && RS > 0.75) { RS = Math.max(0.75, RS - 0.25); resize(); }
   else if (avg > 21 && Q.hi) { Q.hi = false; Q.refl = false; Q.rain = 60; Q.fx = 260; }
@@ -477,7 +492,7 @@ function reset() {
     hero: { x: 240, vx: 0, y: 0, vy: 0, rot: 0, sx: 1, flipT: -1, whipT: -1, coyote: 0, duckHold: 0, punchT: -1, inv: 0, sus: 0, susV: 0, air: 0, hurtT: 0, tricks: [], trickPts: 0, skyT: 0, wheelieT: 0, slam: false },
     foes: [], fx: [], words: [], cans_: [], pups: [], spots: [], spotT: 6, bombs: [], weapon: null, inTunnel: false, maxHp: 3, shieldHits: 1, drain: 1.5, rageGain: 1, topBonus: 0, rageTime: 4.5, tags: [], ramps: [], spawnT: 1.6, pupT: 9, ts: 1, tsTarget: 1, slowT: 0, stop: 0, trauma: 0, zoomKick: 0, flash: 0,
     recent: [], script: [], whiffT: 0, whiffs: 0, whiffClear: 0, jumpTired: 1, lastLand: -9, cleanT: 0, lastPress: {}, dark: 0, darkCD: 8, trainT: 4, btrain: null, seen: {}, prompt: null, banner: null, bgX: 0, fgX: 0, running: false, paused: false, over: false, lightT: 12, light: 0, sprayUse: 0,
-    impacts: [], inkT: 0, camKick: 0, ghosts: [], bumpT: 0.5, stats: { tags: 0, kos: 0, cops: 0, bestTrick: 0, maxWanted: 0, flips: 0, bosses: 0, rages: 0, escapes: 0 }, boss: null, bossCount: 0, district: 0, prevDistrict: 0, distFade: 0, goalDone: false, cam: { y: 0, vy: 0, z: 1 },
+    impacts: [], inkT: 0, camKick: 0, ghosts: [], bumpT: 0.5, stats: { perfects: 0, gaps: 0, st_peace: 0, st_ape: 0, st_banana: 0, st_fist: 0, tags: 0, kos: 0, cops: 0, bestTrick: 0, maxWanted: 0, flips: 0, bosses: 0, rages: 0, escapes: 0 }, boss: null, bossCount: 0, district: 0, prevDistrict: 0, distFade: 0, goalDone: false, cam: { y: 0, vy: 0, z: 1 },
   };
   RAIN.length = 0; for (let i = 0; i < 160; i++) RAIN.push({ x: Math.random() * 1700, y: Math.random() * 640, l: 14 + Math.random() * 24, s: 0.7 + Math.random() * 0.6 });
 }
@@ -515,7 +530,7 @@ function hurt(src) {
 }
 function dodged(perfect) {
   const h = G.hero;
-  if (perfect) { word('PERFECT!', h.x, GROUND - 250 - h.y, '#22e0ff', 1.15); addNitro(22); addScore(200); bulletTime(0.32); sfx.perfect(); bumpCombo(); shock(h.x, GROUND - 100 - h.y, '#22e0ff'); }
+  if (perfect) { G.stats.perfects++; word('PERFECT!', h.x, GROUND - 250 - h.y, '#22e0ff', 1.15); addNitro(22); addScore(200); bulletTime(0.32); sfx.perfect(); bumpCombo(); shock(h.x, GROUND - 100 - h.y, '#22e0ff'); }
   else { word('CLOSE!', h.x + 40, GROUND - 225 - h.y, '#ffffff', 0.7); addNitro(8); addScore(60); }
 }
 function checkPerfect(action) { const prev = G.lastPress[action] ?? -9; G.lastPress[action] = G.t; if (G.t - prev < 0.45) return; for (const f of G.foes) if (f.tele > 0 && f.need === action && f.tele < 0.33) f.perfect = true; const b = G.boss; if (b && b.tele > 0 && b.need === action && b.tele < 0.33) b.perfect = true; }
@@ -538,7 +553,7 @@ function spawn(force) {
   if (D.hazard && cnt('block') < 1) rep(3, D.hazard);
   if (cnt('block') < 1 && G.wanted >= 3) opts.push('block');
   if (G.t > 3) opts.push('ramp', 'ramp');
-  opts.push('can'); if (G.tags.length < 1) opts.push('tag', 'tag');
+  opts.push('can'); if (G.tags.length < 1) opts.push('tag', 'tag'); if (G.mission && G.tags.length < 1 && G.mission.goals.some(g => (ART[g.k] || g.k === 'tags') && goalVal(g.k) < g.n)) opts.push('tag', 'tag', 'tag', 'tag');
   let k = force || opts[Math.floor(SR() * opts.length)]; for (let tries = 0; tries < 4 && repeatBlocked(k); tries++) k = opts[Math.floor(SR() * opts.length)];
   if (k === 'heat') { crime(1.3); G.copT = 1; return; }
   if (k === 'taxi' && !mix.taxi) return;
@@ -552,9 +567,9 @@ function spawn(force) {
   if (k === 'boar') G.foes.push({ kind: 'boar', x: -360, st: 'in', t: 0, hp: 2, tele: 0, attacks: 0, blind: 0, high: true });
   if (k === 'taxi') { G.foes.push({ kind: 'taxi', x: VW + 500, st: 'warn', t: 0, tele: 1.3, teleMax: 1.3, need: 'jump' }); if (SR() < 0.45) G.ramps.push({ x: VW + 100, w: 150, h: 70 }); }
   if (k === 'block') { G.foes.push({ kind: 'block', x: VW + 500, st: 'warn', t: 0, tele: 1.4, teleMax: 1.4, need: 'jump' }); if (SR() < 0.6) G.ramps.push({ x: VW + 60, w: 170, h: 85 }); }
-  if (k === 'ramp') { G.ramps.push({ x: VW + 60, w: 180, h: 85 }); G.cans_.push({ x: VW + 520, y: 280 }); if (SR() < 0.4) G.pups.push({ x: VW + 700, y: 300, type: pickDrop() }); }
+  if (k === 'ramp') { if (!G.gb && !G.gbGot && G.t > 15 && SR() < 0.2) G.gb = { x: VW + 640, y: 330 }; G.ramps.push({ x: VW + 60, w: 180, h: 85 }); G.cans_.push({ x: VW + 520, y: 280 }); if (SR() < 0.4) G.pups.push({ x: VW + 700, y: 300, type: pickDrop() }); }
   if (k === 'can') G.cans_.push({ x: VW + 60, y: SR() < 0.5 ? 0 : 150 });
-  if (k === 'tag') { G.tags.push({ x: VW + 80, w: 200, p: 0, done: false }); if (G.cans < 3) G.cans_.push({ x: VW + 40, y: 0 }); }
+  if (k === 'tag') { G.tags.push({ x: VW + 80, w: 200, p: 0, done: false, art: pickArt() }); if (G.cans < 3) G.cans_.push({ x: VW + 40, y: 0 }); }
   if (k === 'stall') G.foes.push({ kind: 'block', stall: true, x: VW + 500, st: 'warn', t: 0, tele: 1.3, teleMax: 1.3, need: 'jump' });
   if (k === 'hook') G.foes.push({ kind: 'block', hook: true, x: VW + 500, st: 'warn', t: 0, tele: 1.3, teleMax: 1.3, need: 'duck' });
   const pace = G.cleanT > 20 ? 0.8 : G.hp <= 1 ? 1.25 : 1;
@@ -753,7 +768,7 @@ function bossDown() {
   const by = bossY(b); debris(b.x, by, 24); smoke(b.x, by, 16, '#333');
   for (let i = 0; i < 14; i++) P({ k: 'flame', x: b.x + rnd(-80, 80), y: by + rnd(-40, 40), vx: rnd(-200, 100), vy: rnd(-260, -60), r: rnd(12, 26), life: rnd(0.4, 0.7), g: -100 });
   unlockDistrict(ROUTE[(ROUTE.indexOf(G.district) + 1) % ROUTE.length]);
-  const runRef = G; setTimeout(() => { if (G === runRef && G.running) nextDistrict(); }, 1800);
+  const runRef = G; setTimeout(() => { if (G === runRef && G.running && !G.mission) nextDistrict(); else if (G === runRef) G.levelT = 0; }, 1800);
 }
 function unlocked() { let u = [0]; try { u = JSON.parse(lsGet('ga_unlock') || '[0]'); } catch (e) {} if (!u.includes(0)) u.push(0); return u; }
 function unlockDistrict(d) { const u = unlocked(); if (u.includes(d)) return; u.push(d); lsSet('ga_unlock', JSON.stringify(u)); GA.track('ga_unlock', { district: DISTRICTS[d].name }); setTimeout(() => word('UNLOCKED: ' + DISTRICTS[d].name, VW / 2, 200, '#22e0ff', 1), 900); }
@@ -920,8 +935,8 @@ function drawTag(x, y, size, rot = -0.08, ctx = cx, t = META.tag) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.font = `${size}px "${t.font}", "Permanent Marker", cursive`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   const txt = t.text || 'GREENAPE', w = ctx.measureText(txt).width; if (w > size * 5.2) { const k = size * 5.2 / w; ctx.scale(k, k); }
   ctx.lineWidth = size / 4; ctx.strokeStyle = '#0b0614'; ctx.strokeText(txt, 0, 0); ctx.lineWidth = size / 9; ctx.strokeStyle = t.line; ctx.strokeText(txt, 0, 0);
-  ctx.fillStyle = t.fill; ctx.fillText(txt, 0, 0);
-  ctx.fillStyle = t.fill; for (let i = 0; i < 5; i++) { const dx = (i - 2) * size * 0.9 + Math.sin(i * 7) * 6, dl = size * (0.35 + (i * 37 % 10) / 14); ctx.fillRect(dx, size * 0.3, size * 0.07, dl); ctx.beginPath(); ctx.arc(dx + size * 0.035, size * 0.3 + dl, size * 0.06, 0, 6.283); ctx.fill(); }
+  const fill = t === META.tag && discoOn() ? paintCol(x) : t.fill; ctx.fillStyle = fill; ctx.fillText(txt, 0, 0);
+  ctx.fillStyle = fill; for (let i = 0; i < 5; i++) { const dx = (i - 2) * size * 0.9 + Math.sin(i * 7) * 6, dl = size * (0.35 + (i * 37 % 10) / 14); ctx.fillRect(dx, size * 0.3, size * 0.07, dl); ctx.beginPath(); ctx.arc(dx + size * 0.035, size * 0.3 + dl, size * 0.06, 0, 6.283); ctx.fill(); }
   ctx.restore();
 }
 
@@ -1259,7 +1274,7 @@ function drawGap(f) {
 function updGap(f, h) {
   const inGap = Math.abs(f.x - h.x) < f.w / 2 - 30;
   if (!f.res && inGap && h.y < 8 && h.vy <= 0) { f.res = true; hurt('gap'); h.y = 2; h.vy = 1250; trauma(0.5); sfx.boom(); word('SAVED BY THE RAGE', h.x, GROUND - 260, '#ff8a3a', 0.8); }
-  else if (!f.res && f.x < h.x - f.w / 2) { f.res = true; dodged(f.perfect); }
+  else if (!f.res && f.x < h.x - f.w / 2) { f.res = true; G.stats.gaps++; dodged(f.perfect); }
 }
 function updCoon(f, dt) {
   const h = G.hero, target = h.x + 270;
@@ -1318,6 +1333,167 @@ function drawDozer(b) {
   }
   if (b.blind > 0 && b.st !== 'dead') { cx.fillStyle = '#22e0ffcc'; cx.beginPath(); cx.ellipse(b.x + 50, GROUND - 270, 40, 22, 0.2, 0, 6.283); cx.fill(); }
 }
+// ================= stencils: peace, ape face, no-peel banana, fist =================
+const ART = {
+  peace: { label: 'STENCIL · PEACE', word: 'PEACE!' },
+  ape: { label: 'STENCIL · APE FACE', word: 'APE FACE!' },
+  banana: { label: 'STENCIL · NO PEEL', word: 'NO PEEL!' },
+  fist: { label: 'STENCIL · FIST', word: 'POWER!' },
+};
+const discoOn = () => String(META.tag.text || '').toUpperCase() === 'DISCO';
+const paintCol = (x = 0) => discoOn() ? `hsl(${((G ? G.t : 0) * 160 + x * 0.3) % 360} 100% 62%)` : META.tag.fill;
+function drawStencil(kind, x, y, s, ctx = cx, ghost = false) {
+  const c = ghost ? '#ffffff' : paintCol(x), ink = '#0b0614';
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-0.05); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  if (ghost) ctx.globalAlpha *= 0.22;
+  else { const g = ctx.createRadialGradient(0, 0, s * 0.2, 0, 0, s * 0.7); g.addColorStop(0, 'rgba(255,255,255,0.10)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(-s * 0.7, -s * 0.7, s * 1.4, s * 1.4); }
+  const r = s * 0.42, out = (draw) => { ctx.strokeStyle = ink; ctx.lineWidth = s * 0.17; draw(); ctx.stroke(); ctx.strokeStyle = c; ctx.lineWidth = s * 0.1; draw(); ctx.stroke(); };
+  if (kind === 'peace') {
+    out(() => { ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.moveTo(0, -r); ctx.lineTo(0, r); ctx.moveTo(0, 0); ctx.lineTo(-r * 0.71, r * 0.71); ctx.moveTo(0, 0); ctx.lineTo(r * 0.71, r * 0.71); });
+  } else if (kind === 'ape') {
+    ctx.fillStyle = c; ctx.strokeStyle = ink; ctx.lineWidth = s * 0.05;
+    ctx.beginPath(); for (let i = 0; i < 5; i++) { const a = -2.3 + i * 0.4; ctx.moveTo(Math.cos(a) * r * 0.55, -r * 0.55 + Math.sin(a) * r * 0.2); ctx.lineTo(Math.cos(a) * r * 0.75, -r * 0.85 - (i % 2) * s * 0.08); ctx.lineTo(Math.cos(a + 0.25) * r * 0.55, -r * 0.55 + Math.sin(a + 0.25) * r * 0.2); } ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(-r * 0.95, -r * 0.05, r * 0.22, 0, 6.283); ctx.arc(r * 0.95, -r * 0.05, r * 0.22, 0, 6.283); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 0, r * 0.85, r * 0.92, 0, 0, 6.283); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = ink; ctx.beginPath(); ctx.moveTo(-r * 0.7, -r * 0.28); ctx.quadraticCurveTo(0, -r * 0.55, r * 0.7, -r * 0.28); ctx.lineTo(r * 0.6, -r * 0.12); ctx.quadraticCurveTo(0, -r * 0.3, -r * 0.6, -r * 0.12); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-r * 0.3, -r * 0.02, r * 0.13, r * 0.09, 0, 0, 6.283); ctx.ellipse(r * 0.3, -r * 0.02, r * 0.13, r * 0.09, 0, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, r * 0.38, r * 0.5, r * 0.34, 0, 0, 6.283); ctx.fillStyle = ink; ctx.fill(); ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(0, r * 0.32, r * 0.42, r * 0.24, 0, 0, 6.283); ctx.fill();
+    ctx.fillStyle = ink; ctx.beginPath(); ctx.arc(-r * 0.12, r * 0.22, r * 0.06, 0, 6.283); ctx.arc(r * 0.12, r * 0.22, r * 0.06, 0, 6.283); ctx.fill();
+    ctx.fillRect(-r * 0.28, r * 0.46, r * 0.56, r * 0.06);
+  } else if (kind === 'banana') {
+    const yel = ghost ? '#fff' : '#ffd23a';
+    ctx.strokeStyle = ink; ctx.lineWidth = s * 0.26; ctx.beginPath(); ctx.arc(0, -r * 0.55, r * 0.95, 0.55, 2.6); ctx.stroke();
+    ctx.strokeStyle = yel; ctx.lineWidth = s * 0.17; ctx.beginPath(); ctx.arc(0, -r * 0.55, r * 0.95, 0.55, 2.6); ctx.stroke();
+    ctx.fillStyle = ink; ctx.beginPath(); ctx.arc(Math.cos(0.55) * r * 0.95, -r * 0.55 + Math.sin(0.55) * r * 0.95, s * 0.06, 0, 6.283); ctx.fill();
+    const rc = ghost ? '#fff' : '#ff3b3b'; ctx.strokeStyle = ink; ctx.lineWidth = s * 0.14; ctx.beginPath(); ctx.moveTo(-r, -r); ctx.lineTo(r, r); ctx.moveTo(r, -r); ctx.lineTo(-r, r); ctx.stroke(); ctx.strokeStyle = rc; ctx.lineWidth = s * 0.08; ctx.stroke();
+  } else if (kind === 'fist') {
+    ctx.fillStyle = c; ctx.strokeStyle = ink; ctx.lineWidth = s * 0.05;
+    ctx.beginPath(); rrc(ctx, -r * 0.35, r * 0.25, r * 0.7, r * 0.75, r * 0.08); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); rrc(ctx, -r * 0.62, -r * 0.3, r * 1.24, r * 0.7, r * 0.18); ctx.fill(); ctx.stroke();
+    for (let i = 0; i < 4; i++) { ctx.beginPath(); rrc(ctx, -r * 0.62 + i * r * 0.31, -r * 0.72, r * 0.3, r * 0.5, r * 0.13); ctx.fill(); ctx.stroke(); }
+    ctx.beginPath(); rrc(ctx, -r * 0.62, -r * 0.05, r * 0.75, r * 0.24, r * 0.1); ctx.fill(); ctx.stroke();
+  }
+  if (!ghost) { ctx.fillStyle = kind === 'banana' ? '#ffd23a' : c; for (let i = 0; i < 4; i++) { const dx = (i - 1.5) * s * 0.28 + Math.sin(i * 5) * 5, dl = s * (0.12 + (i * 29 % 10) / 40); ctx.fillRect(dx, r * 0.95, s * 0.035, dl); ctx.beginPath(); ctx.arc(dx + s * 0.017, r * 0.95 + dl, s * 0.03, 0, 6.283); ctx.fill(); } }
+  ctx.restore();
+}
+function rrc(ctx, x, y, w, h, r) { ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function drawArt(tg, x, y, size) { if (tg.art) drawStencil(tg.art, x, y, size * 2.3); else drawTag(x, y, size, -0.08); }
+function pickArt() {
+  if (G.mission) { const need = G.mission.goals.filter(g => ART[g.k] && goalVal(g.k) < g.n).map(g => g.k); if (need.length) return need[Math.floor(SR() * need.length)]; if (G.mission.goals.some(g => g.k === 'tags')) return null; }
+  return SR() < 0.45 ? Object.keys(ART)[Math.floor(SR() * 4)] : null;
+}
+
+// ================= story mode: Banana Republic, chapter 1 =================
+const STORY_CH = { title: 'CHAPTER 1 · CURFEW CITY', blurb: 'Puerto Plátano, capital of the Banana Republic. Generalissimo Peel has banned the radio, set a curfew and hired the gangs as his muscle. The sirens never stop. The walls are the only voice the people have left.' };
+const WHO = { GREENAPE: '#8cff3a', RUCKUS: '#ff2d8a', 'MRS MANGO': '#ffd23a' };
+const STORY = [
+  { id: 'm1', title: 'CURFEW BELLS', district: 0, level: 1, rep: 150,
+    panels: [['GREENAPE', 'Puerto Plátano. Sirens at breakfast, sirens at bedtime. Somebody has to answer back.'], ['RUCKUS', "Radio's banned, G. So the walls do the talking. Tag two of them and get home in one piece."]],
+    goals: [{ k: 'tags', n: 2, l: 'Tag 2 walls' }, { k: 'time', n: 40, l: 'Ride 40 seconds' }],
+    radio: [['RUCKUS', 'Rats on your tail. Keep moving, keep painting.']],
+    outro: [['RUCKUS', 'Two walls, zero arrests. The block saw you, G. They are talking about it.']] },
+  { id: 'm2', title: 'PEACE ON MANGO STREET', district: 0, level: 1, rep: 200,
+    panels: [['RUCKUS', "Peel's Chain Rats are shaking down Mrs Mango's bakery again."], ['GREENAPE', 'Then her street gets peace signs. Big ones. And the rats get a lesson.']],
+    goals: [{ k: 'peace', n: 2, l: 'Spray 2 PEACE stencils' }, { k: 'kos', n: 2, l: 'Knock out 2 gang riders' }],
+    radio: [['MRS MANGO', 'That ape is painting my wall! ...Good. Paint it bigger.']],
+    outro: [['MRS MANGO', 'Free bread for a month, my boy. And stay off the main road after nine.'], ['GREENAPE', 'No promises, Mrs M.']] },
+  { id: 'm3', title: 'NIGHT MARKET', district: 1, level: 2, rep: 250,
+    panels: [['RUCKUS', "Curfew is at nine. The market doesn't care. Neither do we."], ['RUCKUS', 'Put your face up, G. Let them know who is painting this city.']],
+    goals: [{ k: 'ape', n: 2, l: 'Spray 2 APE FACE stencils' }, { k: 'escapes', n: 1, l: 'Lose the cops once (tunnel or respray)' }],
+    radio: [['RUCKUS', 'Cops love a tag. Find a tunnel or the respray shop to shake them.']],
+    outro: [['RUCKUS', "Kids are drawing ape faces in chalk now. You started something."]] },
+  { id: 'm4', title: 'GROUND AIR UNIT 9', district: 1, level: 2, levelT: 18, rep: 350,
+    panels: [['GREENAPE', "That chopper has spotlit our street every night for a month. Nobody sleeps."], ['RUCKUS', 'Paint its eyes, then hit it from the ramps when it flies low.']],
+    goals: [{ k: 'boss', n: 1, l: 'Beat Air Unit 9' }],
+    radio: [['RUCKUS', 'Here it comes. Spray it blind!']],
+    outro: [['GREENAPE', 'First quiet night on our block in weeks. I slept with the window open.']] },
+  { id: 'm5', title: 'ABOVE THE CURFEW', district: 3, level: 2, rep: 400,
+    panels: [['RUCKUS', 'The streets are locked down. Take the roofs.'], ['GREENAPE', "Big Dozer's crew owns the billboards up there. Not tonight."]],
+    goals: [{ k: 'banana', n: 1, l: 'Spray a NO PEEL stencil' }, { k: 'gaps', n: 2, l: 'Jump 2 roof gaps' }, { k: 'boss', n: 1, l: 'Beat Big Dozer' }],
+    radio: [['RUCKUS', 'Crossed-out banana means "No Peel". Everyone will get it.']],
+    outro: [['RUCKUS', "Every billboard in Plátano has a crossed-out banana on it. Peel is furious. That means it's working."]] },
+  { id: 'm6', title: 'BLACKOUT LINE', district: 4, level: 2, levelT: 6, rep: 450,
+    panels: [['RUCKUS', 'They cut the power to stop the meet-ups. People are walking the tunnels in the dark.'], ['GREENAPE', "Then I'll be the light. Trust the rings."]],
+    goals: [{ k: 'perfects', n: 4, l: 'Land 4 PERFECT dodges' }, { k: 'boss', n: 1, l: 'Beat the Rail King' }],
+    radio: [['RUCKUS', 'Lights are going. Watch the rings, not the dark.']],
+    outro: [['GREENAPE', "Rail King's down. The tunnel crowd sang the whole way home."]] },
+  { id: 'm7', title: "PEEL'S PARADE", district: 2, level: 2, rep: 600,
+    panels: [['RUCKUS', "Peel's parade sails from the docks at dawn. Big Tusk guards the pier."], ['GREENAPE', 'Then the whole city wakes up to a wall that says what we all think.']],
+    goals: [{ k: 'peace', n: 1, l: 'Spray a PEACE stencil' }, { k: 'fist', n: 1, l: 'Spray a FIST stencil' }, { k: 'boss', n: 1, l: 'Beat Big Tusk' }],
+    radio: [['RUCKUS', 'Last wall, G. Make it count.']],
+    outro: [['RUCKUS', 'Sunrise. Every TV in the country is showing your wall instead of the parade.'], ['GREENAPE', "The walls are talking. And for once, everybody's listening."], ['RUCKUS', 'End of chapter one. Peel will hit back. Get some sleep.']] },
+];
+let curMission = 0;
+function storyDone() { try { return JSON.parse(lsGet('ga_story') || '[]'); } catch (e) { return []; } }
+function goalVal(k) {
+  const s = G.stats;
+  return k === 'time' ? G.t : k === 'tags' ? s.tags : k === 'boss' ? s.bosses : k === 'kos' ? s.kos : k === 'escapes' ? s.escapes : k === 'flips' ? s.flips : (s[k] || s['st_' + k] || 0);
+}
+function setupMission(M) {
+  G.mission = M; G.mDone = {}; G.mEnd = 0; G.district = G.prevDistrict = M.district; G.level = M.level; G.levelT = M.levelT || 0; G.darkCD = 8;
+  G.radioQ = [...M.radio.map(r => r.slice())]; G.radio = null; G.radioT = 2.5;
+}
+function radio(who, text) { G.radio = { who, text, t: 0 }; }
+function updMission(dt) {
+  const M = G.mission; if (!M) return;
+  if (G.radio) { G.radio.t += dt; if (G.radio.t > 4.2) G.radio = null; }
+  if (!G.radio && G.radioQ.length) { G.radioT -= dt; if (G.radioT <= 0) { const [w, t] = G.radioQ.shift(); radio(w, t); G.radioT = 6; } }
+  if (G.mEnd > 0) { G.mEnd -= dt; G.hero.inv = 1; if (G.mEnd <= 0) finishMission(); return; }
+  let all = true;
+  for (const g of M.goals) { const ok = goalVal(g.k) >= g.n; if (ok && !G.mDone[g.k]) { G.mDone[g.k] = 1; word('✓ ' + g.l.toUpperCase(), VW / 2, 170, '#8cff3a', 0.9); sfx.pickup(); } all = all && ok; }
+  if (all) { G.mEnd = 2; G.calmT = 9; banner('MISSION COMPLETE', '#ffd23a', M.title); sfx.power(); bulletTime(0.6); GA.track('ga_mission', { id: M.id, result: 'complete', t: Math.round(G.t) }); }
+}
+function finishMission() {
+  const M = G.mission, i = STORY.indexOf(M), done = storyDone(), first = !done.includes(M.id);
+  if (first) { done.push(M.id); lsSet('ga_story', JSON.stringify(done)); META.rep += M.rep; saveMeta(); }
+  G.running = false; G.over = true; intensity = 0; recStop(false); showControls();
+  openStory(); showOutro(i, first);
+}
+function drawMissionHud(rx, top) {
+  const M = G.mission; if (!M) return;
+  cx.textAlign = 'right'; cx.font = '17px "Bebas Neue", sans-serif'; let y = top + 88;
+  cx.fillStyle = '#ffd23a'; cx.fillText(M.title, rx, y); y += 20;
+  for (const g of M.goals) { const v = Math.min(g.n, Math.floor(goalVal(g.k))), ok = v >= g.n; cx.fillStyle = ok ? '#8cff3a' : '#ffffffd0'; cx.fillText((ok ? '✓ ' : '') + g.l + (g.n > 1 && g.k !== 'time' ? `  ${v}/${g.n}` : g.k === 'time' && !ok ? `  ${v}s` : ''), rx, y); y += 19; }
+}
+function drawRadio(top) {
+  const R = G.radio; if (!R) return; const a = Math.min(1, R.t * 5, (4.2 - R.t) * 3); if (a <= 0) return;
+  cx.save(); cx.globalAlpha = a; cx.font = '17px Inter, system-ui, sans-serif'; const wmax = Math.min(560, W - 260), words = tt(R.text).split(' '), lines = []; let ln = '';
+  for (const w of words) { const t = ln ? ln + ' ' + w : w; if (cx.measureText(t).width > wmax - 30 && ln) { lines.push(ln); ln = w; } else ln = t; } lines.push(ln);
+  const bh = 34 + lines.length * 21, bw = wmax, bx = W / 2 - bw / 2, by = top + 62;
+  cx.fillStyle = '#0b0614e6'; rr(bx, by, bw, bh, 12); cx.fill(); cx.strokeStyle = WHO[R.who] || '#fff'; cx.lineWidth = 2; cx.stroke();
+  cx.textAlign = 'left'; cx.textBaseline = 'top'; cx.fillStyle = WHO[R.who] || '#fff'; cx.font = '16px "Bebas Neue", sans-serif'; cx.fillText('📻 ' + R.who, bx + 14, by + 8);
+  cx.fillStyle = '#fff'; cx.font = '17px Inter, system-ui, sans-serif'; lines.forEach((l, i) => cx.fillText(l, bx + 14, by + 28 + i * 21)); cx.restore();
+}
+
+// ================= Easter eggs =================
+const EGGS = { ook: 'Ook ook', disco: 'Disco paint', golden: 'Golden chopper', retro: 'Retro mode' };
+let RETRO = false;
+function eggsFound() { try { return JSON.parse(lsGet('ga_eggs') || '[]'); } catch (e) { return []; } }
+function foundEgg(id) {
+  const f = eggsFound(); if (f.includes(id)) return false; f.push(id); lsSet('ga_eggs', JSON.stringify(f)); GA.track('ga_egg', { egg: id, found: f.length });
+  const msg = '🥚 EASTER EGG: ' + EGGS[id].toUpperCase() + ' (' + f.length + '/' + Object.keys(EGGS).length + ')';
+  if (G && G.running) banner('EASTER EGG!', '#ffd23a', EGGS[id]); else { const el = $('bestLine'); if (el) el.textContent = msg; }
+  return true;
+}
+const goldBananas = () => +lsGet('ga_gb') || 0;
+const GOLDEN = () => goldBananas() >= 5;
+function updGoldBanana(dt) {
+  const b = G.gb, h = G.hero;
+  if (GOLDEN() && G.running && Math.random() < dt * 40) P({ k: 'spark', x: h.x - 90 + rnd(-10, 10), y: GROUND - 40 - h.y + rnd(-20, 20), vx: rnd(-260, -120), vy: rnd(-60, 60), life: 0.35, c: Math.random() < 0.5 ? '#ffd23a' : '#fff6c0', g: 0 });
+  if (!b) return; b.x -= G.speed * dt;
+  if (Math.abs(b.x - h.x) < 80 && Math.abs(GROUND - b.y - (GROUND - 110 - h.y)) < 100) {
+    G.gb = null; G.gbGot = true; const n = goldBananas() + 1; lsSet('ga_gb', String(n)); sfx.power(); addScore(2000); shock(h.x, GROUND - 150 - h.y, '#ffd23a');
+    word(n >= 5 ? 'GOLDEN CHOPPER!' : 'GOLDEN BANANA ' + n + '/5', h.x, GROUND - 300 - h.y, '#ffd23a', 1.2); GA.track('ga_gold_banana', { n });
+    if (n === 5) foundEgg('golden');
+  } else if (b.x < -200) G.gb = null;
+}
+function drawGoldBanana() {
+  const b = G.gb; if (!b) return; const y = GROUND - b.y + Math.sin(G.t * 4) * 8;
+  cx.save(); cx.globalCompositeOperation = 'lighter'; glow(b.x, y, 70, '#ffd23a', 0.7); cx.restore();
+  cx.save(); cx.translate(b.x, y); cx.rotate(Math.sin(G.t * 3) * 0.2); cx.lineCap = 'round'; cx.strokeStyle = '#0b0614'; cx.lineWidth = 22; cx.beginPath(); cx.arc(0, -26, 34, 0.5, 2.65); cx.stroke(); cx.strokeStyle = '#ffd23a'; cx.lineWidth = 14; cx.stroke(); cx.strokeStyle = '#fff6c0'; cx.lineWidth = 4; cx.beginPath(); cx.arc(0, -26, 30, 0.9, 2.0); cx.stroke(); cx.restore();
+}
+const KONAMI = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright', 'b', 'a']; let konami = [];
+addEventListener('keydown', e => { konami.push(String(e.key).toLowerCase()); konami = konami.slice(-10); if (konami.join() === KONAMI.join()) { konami = []; RETRO = !RETRO; cv.style.imageRendering = RETRO ? 'pixelated' : ''; RS = RETRO ? 0.3 : Q.max; resize(); foundEgg('retro'); if (G && G.running) word(RETRO ? 'RETRO MODE' : 'HD MODE', VW / 2, 200, '#22e0ff', 1.2); } });
 // ================= variety director: openers, no-repeats, adaptive pace =================
 const OPENERS = {
   ratpack: [[1.2, 'rat'], [2.6, 'rat']],
@@ -1333,6 +1509,7 @@ function repeatBlocked(k) { if (!THREATS.includes(k)) return false; const r = G.
 // ================= update (fixed step) =================
 function update(dt) {
   const h = G.hero;
+  updMission(dt); updGoldBanana(dt);
   G.t += dt; if (!G.boss) G.levelT += dt; if (G.calmT > 0) G.calmT -= dt; G.cleanT += dt;
   while (G.script.length && G.t >= G.script[0][0]) { const ev = G.script.shift(); spawn(ev[1]); if (!G.script.length) G.spawnT = 1.6; }
   if (G.levelT > 32) { G.levelT = 0; G.level++; if (G.level >= 3 && G.level % 2 === 1) startBoss(); else { banner('LEVEL ' + G.level, '#ff8a3a', 'faster. meaner.'); sfx.warn(); } }
@@ -1414,7 +1591,7 @@ function update(dt) {
     for (const tg of G.tags) if (!tg.done && tagInRange(tg)) {
       const tx = tg.x + tg.w / 2, ty = 310; for (let i = 0; i < 3; i++) { const sx = h.x + 70, sy = GROUND - 160 - h.y, d = Math.hypot(tx - sx, ty - sy) || 1, sp = rnd(900, 1200); P({ k: 'blob', x: sx, y: sy, vx: (tx - sx) / d * sp + rnd(-60, 60), vy: (ty - sy) / d * sp + rnd(-60, 60), r: rnd(3, 6), life: Math.min(0.5, d / sp), c: [META.tag.fill, META.tag.line, '#ffffff'][i], g: 0 }); }
       if (Math.random() < 0.4) P({ k: 'blob', x: tx + rnd(-tg.w / 2, -tg.w / 2 + tg.w * tg.p), y: ty + rnd(-50, 50), vx: 0, vy: rnd(20, 60), r: rnd(3, 6), life: 0.8, c: META.tag.fill, g: 0 });
-      tg.p += dt / 0.55; if (tg.p >= 1) { tg.done = true; tg.doneT = 0; GA.once('tag', { t: Math.round(G.t) }); trauma(0.2); shock(tx, ty, META.tag.fill); addNitro(25); addScore(500); bumpCombo(); crime(0.7); G.stats.tags++; word('TAGGED!', tg.x + tg.w / 2, 185, '#8cff3a', 1.2); sfx.perfect(); paint(tg.x + tg.w / 2, 310, 30, 300); }
+      tg.p += dt / 0.55; if (tg.p >= 1) { tg.done = true; tg.doneT = 0; GA.once('tag', { t: Math.round(G.t) }); trauma(0.2); shock(tx, ty, META.tag.fill); addNitro(25); addScore(500); bumpCombo(); crime(0.7); G.stats.tags++; if (tg.art) G.stats['st_' + tg.art]++; word(tg.art ? ART[tg.art].word : 'TAGGED!', tg.x + tg.w / 2, 185, '#8cff3a', 1.2); sfx.perfect(); paint(tg.x + tg.w / 2, 310, 30, 300); }
     }
   } else if (IN.spray && G.cans <= 0 && !(G.noAmmoT > 0)) { word('NO PAINT!', h.x + 60, GROUND - 240, '#aaaaaa', 0.7); G.noAmmoT = 1; }
   if (G.noAmmoT > 0) G.noAmmoT -= dt;
@@ -1530,7 +1707,8 @@ function gameOver() {
   let best = +lsGet('ga_best') || 0; if (G.score > best) { best = G.score; lsSet('ga_best', String(Math.round(best))); }
   recStop(true);
   if (mode === 'daily') { let db = +lsGet('ga_daily_' + dayKey) || 0; if (G.score > db) { db = G.score; lsSet('ga_daily_' + dayKey, String(Math.round(db))); } $('dailyRes').textContent = 'Daily challenge: ' + DAILY.text + (G.goalDone ? ' ✓ done' : ' ✗ not yet') + ' · Today\'s best ' + Math.round(db).toLocaleString(); } else $('dailyRes').textContent = '';
-  $('overTitle').textContent = ['ram', 'block', 'snipe', 'strafe'].includes(G.lastHit) ? 'Busted' : G.lastHit === 'bail' ? 'Bailed' : 'Wrecked';
+  $('againBtn').textContent = G.mission ? 'Retry mission' : 'Ride again'; if (G.mission) GA.track('ga_mission', { id: G.mission.id, result: 'fail', t: Math.round(G.t) });
+  $('overTitle').textContent = G.mission ? 'Mission failed' : ['ram', 'block', 'snipe', 'strafe'].includes(G.lastHit) ? 'Busted' : G.lastHit === 'bail' ? 'Bailed' : 'Wrecked';
   const s = G.stats, rows = [['Score', Math.round(G.score).toLocaleString()], ['Best', Math.round(best).toLocaleString()], ['Distance', Math.round(G.dist / 100) + ' m'], ['Tags', s.tags], ['KOs', s.kos], ['Cops down', s.cops], ['Best trick', s.bestTrick.toLocaleString()], ['Max wanted', '★'.repeat(s.maxWanted) || '–'], ['Bosses', s.bosses], ['Escapes', s.escapes]];
   const st = $('stats'); st.textContent = '';
   for (const [k, v] of rows) { const d = document.createElement('div'), b = document.createElement('b'), sp = document.createElement('span'); b.textContent = v; sp.textContent = k; d.append(b, sp); st.append(d); }
@@ -1678,10 +1856,10 @@ function draw(rdt) {
   for (const tg of G.tags) {
     cx.save(); cx.lineWidth = 4; cx.setLineDash([12, 8]); cx.lineDashOffset = -T * 40;
     const c = tg.done ? '#8cff3a' : `hsl(${(T * 200) % 360} 100% 65%)`; cx.strokeStyle = c; cx.strokeRect(tg.x, 248, tg.w, 124); cx.setLineDash([]);
-    if (tg.done) { const k = Math.min(1, (tg.doneT || 1) / 0.18); drawTag(tg.x + tg.w / 2, 306, 40 * (0.6 + 0.4 * k + Math.max(0, 0.3 - (tg.doneT || 1)) * 0.6), -0.08); }
-    else { cx.fillStyle = '#ffffff22'; cx.fillRect(tg.x, 248, tg.w * tg.p, 124); if (tg.p > 0) { cx.save(); cx.beginPath(); cx.rect(tg.x, 240, tg.w * tg.p, 140); cx.clip(); cx.globalAlpha = 0.85; drawTag(tg.x + tg.w / 2, 306, 40, -0.08); cx.restore(); }
-      tagText('TAG ME', tg.x + tg.w / 2, 310, '#ffffff', 28);
-      if (tagInRange(tg)) { cx.save(); cx.globalAlpha = 0.75 + Math.sin(T * 10) * 0.25; pill(tg.x + tg.w / 2, 226, G.cans > 0 ? (IN.device === 'kb' ? 'HOLD K · TAG' : 'HOLD X · TAG') : 'NEED PAINT', G.cans > 0 ? '#8cff3a' : '#aaaaaa', 18); cx.restore(); cx.fillStyle = '#ffffff22'; cx.fillRect(tg.x, 378, tg.w, 6); cx.fillStyle = '#8cff3a'; cx.fillRect(tg.x, 378, tg.w * tg.p, 6); } }
+    if (tg.done) { const k = Math.min(1, (tg.doneT || 1) / 0.18); drawArt(tg, tg.x + tg.w / 2, 306, 40 * (0.6 + 0.4 * k + Math.max(0, 0.3 - (tg.doneT || 1)) * 0.6)); }
+    else { cx.fillStyle = '#ffffff22'; cx.fillRect(tg.x, 248, tg.w * tg.p, 124); if (tg.p > 0) { cx.save(); cx.beginPath(); cx.rect(tg.x, 240, tg.w * tg.p, 140); cx.clip(); cx.globalAlpha = 0.85; drawArt(tg, tg.x + tg.w / 2, 306, 40); cx.restore(); }
+      if (tg.art) { drawStencil(tg.art, tg.x + tg.w / 2, 306, 92, cx, true); tagText(tg.art === 'banana' ? 'NO PEEL' : tg.art.toUpperCase(), tg.x + tg.w / 2, 360, '#ffffff', 20); } else tagText('TAG ME', tg.x + tg.w / 2, 310, '#ffffff', 28);
+      if (tagInRange(tg)) { cx.save(); cx.globalAlpha = 0.75 + Math.sin(T * 10) * 0.25; pill(tg.x + tg.w / 2, 226, G.cans > 0 ? (tg.art ? (IN.device === 'kb' ? 'HOLD K · ' : 'HOLD X · ') + ART[tg.art].label : IN.device === 'kb' ? 'HOLD K · TAG' : 'HOLD X · TAG') : 'NEED PAINT', G.cans > 0 ? '#8cff3a' : '#aaaaaa', 18); cx.restore(); cx.fillStyle = '#ffffff22'; cx.fillRect(tg.x, 378, tg.w, 6); cx.fillStyle = '#8cff3a'; cx.fillRect(tg.x, 378, tg.w * tg.p, 6); } }
     cx.restore();
   }
   // wet road
@@ -1699,6 +1877,8 @@ function draw(rdt) {
   cx.fillStyle = 'rgba(255,255,255,0.08)'; for (let i = 0; i < 14; i++) { const ly = GROUND + 12 + (i * 37) % 120, len = 60 + (i % 4) * 50, xo = ((G.dist * (1.2 + (i % 3) * 0.15) + i * 173) % (VW + 600)); cx.fillRect(VW + 300 - xo, ly, len, 2); }
   drawDark();
   for (const f of G.foes) if (f.gap) drawGap(f);
+  drawGoldBanana();
+  if (GOLDEN()) { cx.save(); cx.globalCompositeOperation = 'lighter'; glow(G.hero.x, GROUND - 100 - G.hero.y, 150, '#ffd23a', 0.22 + Math.sin(G.t * 6) * 0.06); cx.restore(); }
   // ramps
   for (const r of G.ramps) {
     cx.fillStyle = '#3b2a1c'; cx.strokeStyle = '#000'; cx.lineWidth = 4; cx.beginPath(); cx.moveTo(r.x, GROUND); cx.lineTo(r.x + r.w, GROUND - r.h); cx.lineTo(r.x + r.w, GROUND); cx.closePath(); cx.fill(); cx.stroke();
@@ -1821,12 +2001,14 @@ function hud(rdt) {
   cx.fillStyle = G.nitro >= 100 ? `hsl(${330 + Math.sin(T * 12) * 20} 100% 60%)` : '#ff7ab8'; if (G.nitro > 1) { rr(rx - nw, top + 38, Math.max(12, nw * G.nitro / 100), 12, 6); cx.fill(); }
   cx.font = '16px "Bebas Neue", sans-serif'; cx.fillStyle = '#fff'; cx.fillText(G.nitro >= 100 ? (IN.device === 'kb' ? 'APE RAGE · L' : 'APE RAGE · Y') : 'RAGE', rx, top + 62);
   if (G.weapon) { const w = WEAPONS[G.weapon.type]; cx.textAlign = 'left'; pill(sa + 70, top + 108, tt(w.name + ' ×' + G.weapon.uses), w.col, 16); }
+  drawMissionHud(rx, top);
   if (G.inTunnel) pill(W / 2, H * 0.3, 'HIDING · STARS DROPPING', '#9fc3ff', 18);
   // trick chain in the air
   const h = G.hero;
   if (h.tricks.length && h.y > 20) { const counts = {}; h.tricks.forEach(t => counts[t] = (counts[t] || 0) + 1); pill(W / 2, H * 0.62, Object.entries(counts).map(([k, n]) => n > 1 ? k + ' ×' + n : k).join(' + ') + '  ' + h.trickPts, '#8cff3a', 20); }
   if (h.wheelieT > 0.3) pill(W / 2, H * 0.62, 'WHEELIE ' + h.wheelieT.toFixed(1) + 's', '#8cff3a', 20);
   cx.restore();
+  drawRadio(top);
   // prompt + banner (world-ish scale)
   cx.setTransform(RS * S, 0, 0, RS * S, 0, OY * S * RS);
   if (G.prompt) { const a = clamp(Math.min(G.prompt.t * 5, (2.3 - G.prompt.t) * 3), 0, 1); cx.globalAlpha = a; pill(VW / 2, 150, G.prompt.text, '#ffffff', 26); cx.globalAlpha = 1; }
@@ -1889,9 +2071,10 @@ function start(daily) {
   SR = mode === 'daily' ? seeded(daySeed) : Math.random;
   try { document.fonts && document.fonts.load('40px "' + META.tag.font + '"'); } catch (e) {}
   reset(); applyUpgrades(); G.opener = pickOpener(); G.script = OPENERS[G.opener].map(e => e.slice()); G.spawnT = 99;
-  if (mode !== 'daily') { const d = startDistrict(); if (d) { G.district = G.prevDistrict = d; G.level = 1 + ROUTE.indexOf(d); G.darkCD = 8; } } G.running = true; intensity = 1; acc = 0; $('clipBox').classList.add('hidden'); recStop(false); recStart();
+  if (mode === 'story' && STORY[curMission]) setupMission(STORY[curMission]);
+  else if (mode !== 'daily') { const d = startDistrict(); if (d) { G.district = G.prevDistrict = d; G.level = 1 + ROUTE.indexOf(d); G.darkCD = 8; } } G.running = true; intensity = 1; acc = 0; $('clipBox').classList.add('hidden'); recStop(false); recStart();
   titleEl.classList.add('hidden'); overEl.classList.add('hidden'); pauseEl.classList.add('hidden');
-  banner(mode === 'daily' ? 'DAILY RUN' : G.district ? DISTRICTS[G.district].name : 'RIDE', '#8cff3a', mode === 'daily' ? DAILY.text : G.district ? DISTRICTS[G.district].sub : 'tag the city'); showControls();
+  banner(G.mission ? G.mission.title : mode === 'daily' ? 'DAILY RUN' : G.district ? DISTRICTS[G.district].name : 'RIDE', '#8cff3a', G.mission ? 'MISSION ' + (STORY.indexOf(G.mission) + 1) + ' · ' + DISTRICTS[G.district].name : mode === 'daily' ? DAILY.text : G.district ? DISTRICTS[G.district].sub : 'tag the city'); if (G.mission) GA.track('ga_mission', { id: G.mission.id, result: 'start' }); showControls();
   runNo++; perf.n = 0; perf.ms = 0; perf.sent = false; pingT = 0;
   const u = META.up; GA.track('ga_run_start', { cartoon: TOON, mode, opener: G.opener, start_district: DISTRICTS[G.district].name, rider: curProf() ? curProf().kind : 'none', riders_on_device: PROF.list.length, run_in_session: runNo, ref: GA.ref(), upgrade_levels: u.engine + u.armor + u.tank + u.rage, custom_tag: META.tag.text !== 'GREENAPE', input: IN.device, orientation: innerWidth > innerHeight ? 'landscape' : 'portrait' });
 }
@@ -1908,9 +2091,41 @@ function togglePause(force) {
 function toMenu() { if (G.running) GA.track('ga_run_end', runSummary('quit')); recStop(false); G.running = false; G.paused = false; G.over = false; intensity = 0; reset(); pauseEl.classList.add('hidden'); overEl.classList.add('hidden'); titleEl.classList.remove('hidden'); showControls(); bestLine(); renderDistricts(); renderTitleProfile(); }
 function bestLine() { const b = +lsGet('ga_best') || 0; $('bestLine').textContent = b ? 'Best run: ' + Math.round(b).toLocaleString() : (isTouch ? 'Touch: stick on the left, A B X Y on the right.' : 'Keyboard or controller. Press Enter to ride.'); }
 bestLine();
+// ----- story screen -----
+const storyEl = $('story');
+function esc(t) { return String(t).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c])); }
+function panelsHtml(list) { return list.map(([w, t]) => `<div class="spanel" style="border-color:${WHO[w] || '#fff'}"><b style="color:${WHO[w] || '#fff'}">${esc(w)}</b>${esc(tt(t))}</div>`).join(''); }
+function btn(label, cls, fn) { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = label; b.addEventListener('click', fn); $('stBtns').appendChild(b); return b; }
+function openStory() { titleEl.classList.add('hidden'); overEl.classList.add('hidden'); storyEl.classList.remove('hidden'); showChapter(); }
+function closeStory() { storyEl.classList.add('hidden'); titleEl.classList.remove('hidden'); G.over = false; renderDistricts(); renderTitleProfile(); bestLine(); }
+function showChapter() {
+  const done = storyDone(); $('stTitle').textContent = 'Banana Republic';
+  $('stBody').innerHTML = `<p class="small" style="color:#ffd23a;font-weight:700">${STORY_CH.title}</p><p class="small">${esc(STORY_CH.blurb)}</p><div class="mlist" id="mlist"></div>`; $('stBtns').innerHTML = '';
+  STORY.forEach((M, i) => { const open = i === 0 || done.includes(STORY[i - 1].id), ok = done.includes(M.id), b = document.createElement('button');
+    b.className = 'mcard' + (open && !ok ? ' next' : ''); b.disabled = !open;
+    b.innerHTML = `<span>${ok ? '✓' : open ? '▶' : '🔒'} ${i + 1}. ${esc(M.title)}<br><small>${esc(DISTRICTS[M.district].name)}</small></span><small>${ok ? 'done' : '+' + M.rep + ' REP'}</small>`;
+    b.addEventListener('click', () => showBrief(i)); $('mlist').appendChild(b); });
+  btn('Back', 'ghost', closeStory);
+}
+function showBrief(i) {
+  const M = STORY[i]; $('stTitle').textContent = M.title;
+  $('stBody').innerHTML = `<p class="small" style="color:#ffd23a;font-weight:700">MISSION ${i + 1} · ${esc(DISTRICTS[M.district].name)}</p>${panelsHtml(M.panels)}<div class="goals">${M.goals.map(g => '<div>◻ ' + esc(g.l) + '</div>').join('')}</div>`;
+  $('stBtns').innerHTML = ''; btn('Ride', 'main', () => { curMission = i; mode = 'story'; storyEl.classList.add('hidden'); start(); }); btn('Back', 'ghost', showChapter);
+}
+function showOutro(i, first) {
+  const M = STORY[i], last = i === STORY.length - 1; $('stTitle').textContent = last ? 'Chapter complete' : 'Mission complete';
+  $('stBody').innerHTML = `<p class="small" style="color:#8cff3a;font-weight:700">${esc(M.title)} ✓ ${first ? '· +' + M.rep + ' REP' : ''}</p>${panelsHtml(M.outro)}${last ? '<p class="small" style="color:#ffd23a">TO BE CONTINUED…</p>' : ''}`;
+  $('stBtns').innerHTML = ''; if (!last) btn('Next mission', 'main', () => showBrief(i + 1)); btn('Story', 'ghost', showChapter); btn('Menu', 'ghost', closeStory);
+}
+$('storyBtn').addEventListener('click', () => { GA.track('ga_open', { screen: 'story' }); openStory(); });
+// ----- Easter egg: tap the logo -----
+{ let taps = 0, tapT = 0; document.querySelector('.logo').addEventListener('click', () => { const now = Date.now(); taps = now - tapT < 700 ? taps + 1 : 1; tapT = now;
+  if (taps >= 5) { taps = 0; const el = document.querySelector('.logo'); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); try { initAudio(); sfx.boom(); setTimeout(() => sfx.trick(), 200); } catch (e) {} foundEgg('ook'); } }); }
+function eggLine() { const n = eggsFound().length, el = $('eggCount'); if (el) el.textContent = `Found ${n}/${Object.keys(EGGS).length}.` + (goldBananas() && !GOLDEN() ? ` Golden bananas: ${goldBananas()}/5.` : ''); }
+$('howBtn').addEventListener('click', eggLine);
 // ----- rider + district pickers -----
 const profEl = $('profiles');
-function renderTitleProfile() { const p = curProf(); $('profBtn').innerHTML = p ? `${p.face} ${p.name.replace(/[<>&]/g, '')} <span>· switch rider</span>` : '🦍 Pick a rider'; }
+function renderTitleProfile() { const p = curProf(); $('profBtn').innerHTML = p ? `${p.face} ${p.name.replace(/[<>&]/g, '')}${GOLDEN() ? ' 🍌' : ''} <span>· switch rider</span>` : '🦍 Pick a rider'; }
 function renderDistricts() {
   const u = unlocked(), p = curProf(), cur = startDistrict(), el = $('dsel'); el.innerHTML = '';
   if (u.length < 2) { el.classList.add('hidden'); return; } el.classList.remove('hidden');
@@ -1991,7 +2206,7 @@ function buildTagUI() {
 }
 $('tagText').addEventListener('input', e => { draft.text = e.target.value.toUpperCase().replace(/[^A-Z0-9 !?&$#@.-]/g, '').slice(0, 12); renderTag(); });
 $('tagBtn').addEventListener('click', () => { GA.track('ga_open', { screen: 'tag' }); Object.assign(draft, META.tag); titleEl.classList.add('hidden'); $('tagger').classList.remove('hidden'); buildTagUI(); if (document.fonts) document.fonts.ready.then(renderTag); });
-$('tagDone').addEventListener('click', () => { META.tag = { ...draft, text: draft.text.trim() || 'GREENAPE' }; GA.track('ga_tag_saved', { font: META.tag.font, fill: META.tag.fill, custom_text: META.tag.text !== 'GREENAPE' }); saveMeta(); $('tagger').classList.add('hidden'); titleEl.classList.remove('hidden'); }); $('dailyBtn').textContent = 'Daily: ' + DAILY.text;
+$('tagDone').addEventListener('click', () => { META.tag = { ...draft, text: draft.text.trim() || 'GREENAPE' }; if (discoOn()) foundEgg('disco'); GA.track('ga_tag_saved', { font: META.tag.font, fill: META.tag.fill, custom_text: META.tag.text !== 'GREENAPE' }); saveMeta(); $('tagger').classList.add('hidden'); titleEl.classList.remove('hidden'); }); $('dailyBtn').textContent = 'Daily: ' + DAILY.text;
 const recOpt = $('recOpt'); recOpt.checked = REC.on; if (!recSupported()) recOpt.parentElement.classList.add('hidden'); recOpt.addEventListener('change', () => { REC.on = recOpt.checked; try { localStorage.setItem('ga_rec', REC.on ? '1' : '0'); } catch (e) {} });
 $('bragBtn').addEventListener('click', async e => { const btn = e.currentTarget, s = G.stats, txt = `${META.tag.text} scored ${Math.round(G.score).toLocaleString()} in GREENAPE 🦍 ${s.tags} tags · ${s.kos} KOs · ${s.cops} cops down · ${s.bosses} bosses · best trick ${s.bestTrick.toLocaleString()}` + (mode === 'daily' ? ` · Daily ${dayKey} ${G.goalDone ? '✓' : ''}` : ''); try { await navigator.clipboard.writeText(txt); btn.textContent = 'Copied!'; } catch (err) { btn.textContent = 'Copy failed'; } setTimeout(() => btn.textContent = 'Copy brag', 1600); }); $('resumeBtn').addEventListener('click', () => togglePause(false));
 $('menuBtn').addEventListener('click', toMenu); $('menuBtn2').addEventListener('click', toMenu);

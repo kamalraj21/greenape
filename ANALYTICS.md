@@ -17,6 +17,9 @@ Greenape sends events to the same PostHog project as Koi Sanctuary (US cloud). T
 | Event | When | Key properties |
 |---|---|---|
 | `ga_run_start` | Every run starts | `cartoon` (true/false), `mode` (normal/daily), `opener` (ratpack/ambush/traffic/tagrun/hot), `start_district`, `rider` (rider/kid/pro style, never the name), `riders_on_device`, `run_in_session`, `ref`, `upgrade_levels`, `custom_tag`, `input` (touch/kb/pad), `orientation` |
+| `ga_mission` | Story mission starts, completes or fails | `id` (m1–m7), `result` (start/complete/fail), `t` |
+| `ga_egg` | An Easter egg is found for the first time | `egg`, `found` |
+| `ga_gold_banana` | A golden banana is collected | `n` (total for the rider) |
 | `ga_profile` | A rider is created, switched or removed | `action`, `kind` (rider/kid/pro). Names are never sent. |
 | `ga_unlock` | A district unlocks | `district` |
 | `ga_district_pick` | Player picks a start district | `district` |

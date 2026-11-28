@@ -36,6 +36,9 @@ then visit http://localhost:8000. (Opening the file directly may block the image
 - Rooftops: jump roof gaps and AC units, the Roof Raccoon strings tripwires (high = duck, low = jump), and the Big Dozer boss rams from behind, throws barrels and AC chunks, then overheats.
 - Subway: lights go out every few seconds (trust the warning rings), trains roar past behind you, flare riders throw flares you have to jump, and the Rail King boss rams with a plough and swings a pipe.
 - Smart combat: button mashing gets punished. Missed punches leave you open, rats block spam, punching during a wind-up counters for double damage, chains come high (duck) or low (jump), and boars can feint.
+- Story mode: Banana Republic, chapter 1 (Curfew City). Seven missions across the five districts, told over pirate radio, each with its own goals such as spraying stencils, losing the cops or beating a boss. Progress and REP rewards are saved per rider.
+- Stencils: besides your own tag, walls can ask for a peace sign, ape face, no-peel banana or raised fist stencil.
+- Secrets: there are hidden Easter eggs. No spoilers here.
 - Riders: each player on a device gets their own save (garage, REP, tag, best score, unlocked districts). Pick a style on first launch: Rider (with tips), Kid (Cartoon mode) or Pro (no tips). Up to six riders per device. Saves stay in the browser on that device; nothing is uploaded.
 - District select: beat a district's boss to unlock the next one, then start any run there. Daily runs always start in Old Town.
 - Every run opens differently (rat pack, ambush, traffic, tag run or hot start), and the game avoids repeating the same threat three times in a row.
