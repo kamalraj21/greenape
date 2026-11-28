@@ -38,6 +38,12 @@ then visit http://localhost:8000. (Opening the file directly may block the image
 - Garage: spend REP earned each run on upgrades.
 - Daily challenge and a highlight clip at the end of each run.
 
+## Cartoon mode
+
+A kid-friendly option with the same gameplay: guns become toy paint blasters, molotovs become paint balloons, and fire becomes paint confetti. Turn it on from the title screen or the pause menu, or share the link with `?cartoon=1`:
+
+https://kamalraj21.github.io/greenape/?cartoon=1
+
 ## Analytics
 
 Anonymous gameplay analytics via PostHog: see [ANALYTICS.md](ANALYTICS.md). No personal data; nothing is sent from localhost; add `?analytics=off` to disable.

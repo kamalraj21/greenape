@@ -16,7 +16,7 @@ Greenape sends events to the same PostHog project as Koi Sanctuary (US cloud). T
 
 | Event | When | Key properties |
 |---|---|---|
-| `ga_run_start` | Every run starts | `mode` (normal/daily), `run_in_session`, `ref`, `upgrade_levels`, `custom_tag`, `input` (touch/kb/pad), `orientation` |
+| `ga_run_start` | Every run starts | `cartoon` (true/false), `mode` (normal/daily), `run_in_session`, `ref`, `upgrade_levels`, `custom_tag`, `input` (touch/kb/pad), `orientation` |
 | `ga_run_end` | Death, quit to menu, or restart | `ended`, `score`, `duration_s`, `distance_m`, `level`, `district`, `last_hit`, `kos`, `tags`, `cops`, `bosses`, `escapes`, `rages`, `flips`, `best_trick`, `max_wanted`, `goal_done`, `rep_earned` (death only) |
 | `ga_hit` | Player loses a heart (max 25 per session) | `src` (chain, gun, taxi, ram, block, spike, stall, hook, molly, snipe, strafe, bail), `level`, `district`, `hp_left`, `wanted`, `t` |
 | `ga_boss_start` / `ga_boss_down` | Boss appears / is beaten | `boss` (tusk/chopper), `nth`, `fight_s`, `hp_player` |
@@ -25,6 +25,7 @@ Greenape sends events to the same PostHog project as Koi Sanctuary (US cloud). T
 | `ga_open` | Garage or tag designer opened | `screen` |
 | `ga_garage_buy` | Upgrade bought | `item`, `level`, `cost` |
 | `ga_tag_saved` | Tag saved | `font`, `fill`, `custom_text` (true/false only) |
+| `ga_toon` | Cartoon mode switched on or off | `on` |
 | `ga_ping` | Each 60 s of visible play (max 15 per session) | `minute`, `level`, `district` |
 | `ga_perf` | Once per run, after ~1,200 frames | `fps`, `res_scale`, `hi_quality` |
 | `ga_error` | Game recovered from an error (max 5 per session) | `msg`, `where` |
