@@ -141,7 +141,7 @@ button{font:inherit;color:inherit}
       <div><b>Cops</b>Stars rise when you tag and fight. 1–2★ cruisers ram from behind (jump, then spray them). 3★ roadblocks. 4★ SWAT drops spikes. 5★ chopper snipes. Ride through a tunnel to hide, or a respray shop (3 paint) to wipe your stars.</div>
       <div><b>Weapons + Rage</b>Crates drop a bat (home-run hits) or paint bombs (throw with B). Fill RAGE and hit Y for an Ape Rage shockwave.</div>
       <div><b>Stunts</b>Ramps launch you. In the air: A = backflip, B = superman, hold X = sky tag. Chain them, land clean. ↑ on the ground = wheelie.</div>
-      <div><b>Bosses</b>Every two levels: Big Tusk (lasers, molotovs, then punch him) or Air Unit 9 (sniper, strafe runs, hit it from ramps). Beat one to reach the next district.</div>
+      <div><b>Districts + bosses</b>Old Town (Big Tusk) → Neon Market (Air Unit 9) → Rooftops (Big Dozer: jump his ram, read his throws, punch when he overheats) → Subway (Rail King) → The Docks. Beat a boss to unlock the next district. Rooftops: jump the gaps and AC units; the Roof Raccoon strings tripwires (high = duck, low = jump).</div>
       <div><b>Cartoon mode</b>Kid-friendly option: guns become toy paint blasters, molotovs become paint balloons, fire becomes confetti. Same game. Share with ?cartoon=1 to open in this mode.</div>
       <div><b>Power-ups</b>Shield, Boombox (bass drop wipes the screen), Magnet, Hype ×2.</div>
       <div><b>Controls</b>Touch: stick + A B X Y. Keyboard: arrows, Space, J, K, L. Plug in a controller and it just works.</div>
@@ -312,7 +312,7 @@ try { const q = new URLSearchParams(location.search).get('cartoon'); if (q === '
 const TT = [['MOLOTOV', 'PAINT BALLOON'], ['HIGH LASER', 'HIGH PAINT SHOT'], ['LOW LASER', 'LOW PAINT SHOT'], ['SNIPER', 'PAINT SHOT'], ['STRAFE RUN', 'PAINT RUN'], ['BLAM!', 'SPLAT!'], ['TORCHED!', 'SPLATTED!'], ['SCORCHED!', 'SPLATTED!'], ['FLARE INCOMING', 'PAINT FLARE'], ['SNIPED!', 'PAINTED!'], ['STRAFED!', 'SPLASHED!'], ['BUSTED UP!', 'SPLAT ATTACK!'], ['COP DOWN!', 'COP SPLATTED!'], ['SMASHED!', 'BONK!'], ['SMASH!', 'BONK!'], ['HOME RUN!', 'BOINK!'], ['RAMMED!', 'BUMPED!'], ['WIPEOUT!', 'OOPS!'], ['BAT ×', 'FOAM BAT ×']];
 function tt(s) { if (!TOON || typeof s !== 'string') return s; if (s === 'BAT') return 'FOAM BAT'; for (const [a, b] of TT) if (s.includes(a)) s = s.split(a).join(b); return s; }
 const IMG = {}, WHITE = {}, RED = {};
-const names = ['train', 'railking', 'flare', 'bg_subway', 'boar_toon', 'tusk_toon', 'hero_ride', 'hero_punch', 'hero_wheelie', 'hero_air', 'hero_spray', 'hero_duck', 'rat', 'boar', 'taxi', 'cop', 'tusk', 'heli', 'swat', 'street', 'bg_market', 'bg_docks'];
+const names = ['bg_roof', 'coon', 'dozer', 'acunit', 'train', 'railking', 'flare', 'bg_subway', 'boar_toon', 'tusk_toon', 'hero_ride', 'hero_punch', 'hero_wheelie', 'hero_air', 'hero_spray', 'hero_duck', 'rat', 'boar', 'taxi', 'cop', 'tusk', 'heli', 'swat', 'street', 'bg_market', 'bg_docks'];
 function tinted(img, col) { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const k = c.getContext('2d'); k.drawImage(img, 0, 0); k.globalCompositeOperation = 'source-in'; k.fillStyle = col; k.fillRect(0, 0, c.width, c.height); return c; }
 const loaded = Promise.all(names.map(n => new Promise(r => { const i = new Image(); i.onload = r; i.onerror = r; i.src = n + '.webp'; IMG[n] = i; })))
   .then(() => { for (const n of names) if (n !== 'street' && !n.startsWith('bg_') && IMG[n].width) { WHITE[n] = tinted(IMG[n], '#fff'); RED[n] = tinted(IMG[n], '#ff2a2a'); } makeDistricts(); makeTusk(); makeSwat(); });
@@ -509,7 +509,7 @@ function hurt(src) {
   if (G.shield > 0) { G.shieldLeft = (G.shieldLeft || G.shieldHits) - 1; if (G.shieldLeft <= 0) { G.shield = 0; G.shieldLeft = 0; } h.inv = 0.8; word('BLOCKED!', h.x, GROUND - 230 - h.y, '#22e0ff', 1); shock(h.x, GROUND - 100 - h.y, '#22e0ff'); sfx.punch(); trauma(0.3); return false; }
   GA.track('ga_hit', { src, level: G.level, district: DISTRICTS[G.district].name, hp_left: G.hp - 1, wanted: Math.floor(G.wanted), t: Math.round(G.t) });
   G.cleanT = 0; G.hp--; h.inv = 1.4; h.hurtT = 0.25; h.vx -= 900; h.susV += 300; impact(h.x + 20, GROUND - 120 - h.y, 1.2); trauma(0.7); G.combo = 1; G.comboT = 0; G.flash = 0.25; sfx.hurt(); buzz(160); hitstop(0.08);
-  const label = { flare: 'SCORCHED!', plough: 'PLOUGHED!', pipe: 'BONKED!', hook: 'CLOTHESLINED!', stall: 'SMOOTHIE!', spike: 'FLAT TYRE!', molly: 'TORCHED!', snipe: 'SNIPED!', strafe: 'STRAFED!', taxi: 'CRUNCH!', gun: 'BLAM!', bail: 'BAILED!', ram: 'RAMMED!', block: 'SMASHED!' }[src] || 'WHAM!';
+  const label = { gap: 'FELL!', ac: 'BONK!', wire: 'TRIPPED!', ram: 'RAMMED!', barrel: 'BARRELED!', flare: 'SCORCHED!', plough: 'PLOUGHED!', pipe: 'BONKED!', hook: 'CLOTHESLINED!', stall: 'SMOOTHIE!', spike: 'FLAT TYRE!', molly: 'TORCHED!', snipe: 'SNIPED!', strafe: 'STRAFED!', taxi: 'CRUNCH!', gun: 'BLAM!', bail: 'BAILED!', ram: 'RAMMED!', block: 'SMASHED!' }[src] || 'WHAM!';
   word(label, h.x + 20, GROUND - 210 - h.y, '#ff3b3b', 1.2); sparks(h.x + 30, GROUND - 90 - h.y, 22); debris(h.x, GROUND - 60 - h.y, 6);
   G.lastHit = src; if (G.hp <= 0) gameOver(); return true;
 }
@@ -533,15 +533,21 @@ function spawn(force) {
   if (cnt('boar') < 1 && G.t > 10) rep(mix.boar, 'boar');
   if (cnt('taxi') < 1 && G.t > 5) rep(mix.taxi, 'taxi');
   if (cnt('flare') < 1 && mix.flare) rep(mix.flare, 'flare');
+  if (cnt('coon') < 1 && mix.coon) rep(mix.coon, 'coon');
+  if (D.gaps && cnt('block') < 1 && G.t > 4) rep(3, 'gap');
   if (D.hazard && cnt('block') < 1) rep(3, D.hazard);
   if (cnt('block') < 1 && G.wanted >= 3) opts.push('block');
   if (G.t > 3) opts.push('ramp', 'ramp');
   opts.push('can'); if (G.tags.length < 1) opts.push('tag', 'tag');
   let k = force || opts[Math.floor(SR() * opts.length)]; for (let tries = 0; tries < 4 && repeatBlocked(k); tries++) k = opts[Math.floor(SR() * opts.length)];
   if (k === 'heat') { crime(1.3); G.copT = 1; return; }
+  if (k === 'taxi' && !mix.taxi) return;
   if (busy && THREATS.includes(k) && !force) { G.spawnT = 0.6; return; }
   if (THREATS.includes(k)) { G.recent.push(k); if (G.recent.length > 4) G.recent.shift(); }
   if (k === 'rat') G.foes.push({ kind: 'rat', x: -300, st: 'in', t: 0, hp: 2, tele: 0, attacks: 0, blind: 0, off: cnt('rat') ? 340 : 250 });
+  if (k === 'coon') G.foes.push({ kind: 'coon', x: -300, st: 'in', t: 0, hp: 2, tele: 0, blind: 0, throws: 0 });
+  if (k === 'ac') G.foes.push({ kind: 'block', ac: true, x: VW + 500, st: 'warn', t: 0, tele: 1.3, teleMax: 1.3, need: 'jump' });
+  if (k === 'gap') G.foes.push({ kind: 'block', gap: true, w: 280, x: VW + 500, st: 'warn', t: 0, tele: 1.3, teleMax: 1.3, need: 'jump' });
   if (k === 'flare') G.foes.push({ kind: 'flare', x: -300, st: 'in', t: 0, hp: 2, tele: 0, blind: 0, throws: 0 });
   if (k === 'boar') G.foes.push({ kind: 'boar', x: -360, st: 'in', t: 0, hp: 2, tele: 0, attacks: 0, blind: 0, high: true });
   if (k === 'taxi') { G.foes.push({ kind: 'taxi', x: VW + 500, st: 'warn', t: 0, tele: 1.3, teleMax: 1.3, need: 'jump' }); if (SR() < 0.45) G.ramps.push({ x: VW + 100, w: 150, h: 70 }); }
@@ -573,7 +579,7 @@ function applyPup(type, x, y) {
 
 // ================= combat =================
 const inFront = (f, a = 40, b = 300) => { const dx = f.x - G.hero.x; return dx > a && dx < b; };
-const isGang = f => f.kind === 'rat' || f.kind === 'boar' || f.kind === 'flare';
+const isGang = f => f.kind === 'rat' || f.kind === 'boar' || f.kind === 'flare' || f.kind === 'coon';
 function doPunch() {
   GA.once('punch', { t: Math.round(G.t) });
   const h = G.hero; h.punchT = 0; sfx.whoosh(); h.vx += 900; G.camKick = 1;
@@ -583,7 +589,7 @@ function doPunch() {
       sparks(f.x - 60, GROUND - 140, 10, 500, Math.PI); sfx.land(0.5); word('BLOCKED!', f.x - 20, GROUND - 220, '#aaaaaa', 0.9); h.vx -= 700; G.combo = 1;
       f.st = 'wind'; f.t = 0; startTele(f, f.low ? 'jump' : 'duck', 0.72); return true;
     }
-    if ((f.kind === 'rat' || f.kind === 'flare') && (f.st === 'wind' || f.st === 'throw') && f.tele > 0.12) { f.hp -= 1; word('COUNTER!', f.x, GROUND - 250, '#22e0ff', 1.1); addNitro(15); addScore(250); sfx.perfect(); bulletTime(0.25); }
+    if ((f.kind === 'rat' || f.kind === 'flare' || f.kind === 'coon') && (f.st === 'wind' || f.st === 'throw' || f.st === 'aim') && f.tele > 0.12) { f.hp -= 1; word('COUNTER!', f.x, GROUND - 250, '#22e0ff', 1.1); addNitro(15); addScore(250); sfx.perfect(); bulletTime(0.25); }
     strike(f, false); if (f.kind === 'rat') f.guardT = 1.1; G.whiffs = 0; return true;
   }
   whiff(); return false;
@@ -679,6 +685,7 @@ const DISTRICTS = [
   { name: 'OLD TOWN', sub: 'where it started', sky: '#1b0e30', haze: '#ff8a3a', key: 0, mix: { rat: 2, boar: 2, taxi: 2 }, hazard: null, boss: 'tusk' },
   { name: 'NEON MARKET', sub: 'gang turf · watch the stalls', sky: '#2a0b2e', haze: '#ff2d8a', key: 3, mix: { rat: 3, boar: 1, taxi: 1 }, hazard: 'stall', boss: 'chopper' },
   { name: 'THE DOCKS', sub: 'end of the line · duck the hooks', sky: '#071a26', haze: '#18b6c9', key: -2, mix: { rat: 1, boar: 3, taxi: 1 }, hazard: 'hook', boss: 'tusk' },
+  { name: 'ROOFTOPS', sub: 'above the city · mind the gaps', sky: '#1d0b2e', haze: '#c25bff', key: 1, mix: { rat: 2, boar: 1, taxi: 0, coon: 3 }, hazard: 'ac', gaps: true, boss: 'dozer' },
   { name: 'SUBWAY', sub: 'underground · lights out', sky: '#05070c', haze: '#3cffb0', key: -5, mix: { rat: 2, boar: 1, taxi: 0, flare: 3 }, hazard: null, boss: 'rail' },
 ];
 const BGC = [];
@@ -692,7 +699,7 @@ function crane(k, x, base) {
 }
 function makeDistricts() {
   const im = IMG.street; if (!im.width) return;
-  const painted = { 1: IMG.bg_market, 2: IMG.bg_docks, 3: IMG.bg_subway };
+  const painted = { 1: IMG.bg_market, 2: IMG.bg_docks, 3: IMG.bg_roof, 4: IMG.bg_subway };
   DISTRICTS.forEach((d, i) => {
     if (painted[i] && painted[i].width) { BGC[i] = painted[i]; return; }
     const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const k = c.getContext('2d'); k.drawImage(im, 0, 0);
@@ -717,7 +724,7 @@ function makeDistricts() {
 function nextDistrict() { const nd = ROUTE[(ROUTE.indexOf(G.district) + 1) % ROUTE.length]; GA.track('ga_district', { to: DISTRICTS[nd].name, t: Math.round(G.t) }); G.prevDistrict = G.district; G.district = nd; G.darkCD = 6; G.distFade = 1; const d = DISTRICTS[G.district]; cineIntro(d.name, d.sub, '#22e0ff'); G.cineT = 1.6; G.wanted = Math.max(0, G.wanted - 2); G.flash = 0; }
 
 // ================= bosses =================
-const BOSSES = { tusk: { name: 'BIG TUSK', sub: 'gang kingpin', hp: 10 }, chopper: { name: 'AIR UNIT 9', sub: 'police chopper', hp: 8 }, rail: { name: 'RAIL KING', sub: 'subway gang boss', hp: 9 } };
+const BOSSES = { tusk: { name: 'BIG TUSK', sub: 'gang kingpin', hp: 10 }, chopper: { name: 'AIR UNIT 9', sub: 'police chopper', hp: 8 }, rail: { name: 'RAIL KING', sub: 'subway gang boss', hp: 9 }, dozer: { name: 'BIG DOZER', sub: 'rooftop crew boss', hp: 10 } };
 let TUSK = null;
 function makeTusk() { if (IMG.tusk && IMG.tusk.width) { TUSK = IMG.tusk; return; } const im = IMG.boar; if (!im.width) return; const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const k = c.getContext('2d'); k.drawImage(im, 0, 0); k.globalCompositeOperation = 'source-atop'; k.globalAlpha = 0.3; k.fillStyle = '#ffb000'; k.fillRect(0, 0, c.width, c.height); TUSK = c; }
 function startBoss() {
@@ -754,6 +761,7 @@ function startDistrict() { const p = curProf(), d = p ? p.start || 0 : 0; return
 function updBoss(b, dt) {
   const h = G.hero; if (b.kb) b.kb *= Math.exp(-9 * dt); if (b.recoil) b.recoil *= Math.exp(-10 * dt); b.t += dt; if (b.flashT > 0) b.flashT -= dt; if (b.tele > 0) b.tele -= dt;
   const low = b.hp < b.max / 2;
+  if (b.kind === 'dozer') { if (G.nitroT > 0 && !b.nitroHit && bossLive() && Math.abs(b.x - h.x) < 240) { b.nitroHit = true; bossHit(3, 'SMASH!'); } if (G.nitroT <= 0) b.nitroHit = false; updDozer(b, dt); return; }
   if (b.kind === 'rail') { if (G.nitroT > 0 && !b.nitroHit && bossLive() && Math.abs(b.x - h.x) < 240) { b.nitroHit = true; bossHit(3, 'SMASH!'); } if (G.nitroT <= 0) b.nitroHit = false; updRail(b, dt); return; }
   if (G.nitroT > 0 && b.kind === 'tusk' && !b.nitroHit && bossLive() && Math.abs(b.x - h.x) < 240) { b.nitroHit = true; bossHit(3, 'SMASH!'); }
   if (G.nitroT <= 0) b.nitroHit = false;
@@ -824,6 +832,7 @@ function drawChopper(b) {
 function drawBoss(b) {
   const h = G.hero, T = G.t;
   if (b.kind === 'rail') { drawRail(b); return; }
+  if (b.kind === 'dozer') { drawDozer(b); return; }
   if (b.kind === 'tusk') {
     if (!TUSK) return;
     if (b.st !== 'dead') { cx.save(); cx.globalCompositeOperation = 'lighter'; glow(b.x, GROUND - 120, 170, '#ffb000', 0.3); cx.restore(); }
@@ -1136,6 +1145,7 @@ const PROPS = {
   'NEON MARKET': ['crates', 'lantern', 'bin', 'sign'],
   'THE DOCKS': ['bollard', 'rope', 'barrel', 'crates'],
   'SUBWAY': ['bin', 'bags', 'news', 'barrel'],
+  'ROOFTOPS': ['barrel', 'bin', 'crates', 'barrel'],
 };
 function drawProp(kind, x) {
   const y = GROUND - 12; cx.save(); cx.translate(x, y); cx.strokeStyle = '#000'; cx.lineWidth = 3;
@@ -1159,9 +1169,9 @@ function drawNearProps() {
 }
 
 // ================= Subway: lights out, background train, flare riders, Rail King =================
-const ROUTE = [0, 1, 3, 2]; // Old Town → Neon Market → Subway → The Docks
+const ROUTE = [0, 1, 3, 4, 2]; // Old Town → Neon Market → Rooftops → Subway → The Docks // Old Town → Neon Market → Subway → The Docks
 const isSubway = () => DISTRICTS[G.district].name === 'SUBWAY';
-const groundBoss = b => b && (b.kind === 'tusk' || b.kind === 'rail');
+const groundBoss = b => b && (b.kind === 'tusk' || b.kind === 'rail' || b.kind === 'dozer');
 function updSubway(dt) {
   if (!isSubway()) { G.dark = 0; G.btrain = null; return; }
   G.darkCD -= dt;
@@ -1234,6 +1244,80 @@ function drawRail(b) {
   if (b.whip > 0) { const a = b.whip / 0.2; cx.save(); cx.strokeStyle = `rgba(230,230,240,${a})`; cx.lineWidth = 9; cx.beginPath(); cx.arc(b.x - 30, GROUND - 230, 170, Math.PI * 0.85, Math.PI * 1.35); cx.stroke(); cx.restore(); }
   if (b.blind > 0 && b.st !== 'dead') { cx.fillStyle = '#22e0ffcc'; cx.beginPath(); cx.ellipse(b.x + 40, GROUND - 260, 40, 22, 0.2, 0, 6.283); cx.fill(); }
 }
+// ================= Rooftops: roof gaps, AC units, Roof Raccoon tripwires, Big Dozer =================
+function drawGap(f) {
+  if (f.st !== 'go') return; const x0 = f.x - f.w / 2, x1 = f.x + f.w / 2;
+  const g = cx.createLinearGradient(0, GROUND - 14, 0, GROUND + 420); g.addColorStop(0, '#05030a'); g.addColorStop(1, '#1a0b2a');
+  cx.fillStyle = g; cx.beginPath(); cx.moveTo(x0, GROUND - 14);
+  for (let i = 0; i <= 6; i++) cx.lineTo(x0 + (i % 2 ? 10 : -4), GROUND - 14 + i * 50);
+  cx.lineTo(x1 + 6, GROUND + 420); for (let i = 6; i >= 0; i--) cx.lineTo(x1 + (i % 2 ? -10 : 4), GROUND - 14 + i * 50); cx.closePath(); cx.fill();
+  cx.save(); cx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 7; i++) { const lx = x0 + 20 + ((i * 53) % (f.w - 40)), ly = GROUND + 90 + (i * 37) % 120; glow(lx, ly, 9, ['#ffd23a', '#ff2d8a', '#22e0ff'][i % 3], 0.7); } cx.restore();
+  for (const [ex, d] of [[x0, -1], [x1, 1]]) { cx.fillStyle = '#5a5068'; cx.strokeStyle = '#000'; cx.lineWidth = 4; cx.beginPath(); cx.moveTo(ex + d * 26, GROUND - 16); cx.lineTo(ex, GROUND - 16); cx.lineTo(ex - d * 8, GROUND + 14); cx.lineTo(ex + d * 4, GROUND + 40); cx.lineTo(ex - d * 6, GROUND + 70); cx.lineTo(ex + d * 26, GROUND + 70); cx.closePath(); cx.fill(); cx.stroke(); }
+  cx.save(); cx.globalCompositeOperation = 'lighter'; const rg = cx.createLinearGradient(0, GROUND + 160, 0, GROUND - 14); rg.addColorStop(0, 'rgba(255,45,138,0.35)'); rg.addColorStop(1, 'rgba(255,45,138,0)'); cx.fillStyle = rg; cx.fillRect(x0 + 8, GROUND - 14, f.w - 16, 180); cx.restore();
+  cx.fillStyle = '#ff3b3b'; for (const x of [x0 - 30, x1 + 30]) { cx.fillRect(x - 3, GROUND - 60, 6, 48); cx.beginPath(); cx.arc(x, GROUND - 64, 7, 0, 6.283); cx.fill(); }
+}
+function updGap(f, h) {
+  const inGap = Math.abs(f.x - h.x) < f.w / 2 - 30;
+  if (!f.res && inGap && h.y < 8 && h.vy <= 0) { f.res = true; hurt('gap'); h.y = 2; h.vy = 1250; trauma(0.5); sfx.boom(); word('SAVED BY THE RAGE', h.x, GROUND - 260, '#ff8a3a', 0.8); }
+  else if (!f.res && f.x < h.x - f.w / 2) { f.res = true; dodged(f.perfect); }
+}
+function updCoon(f, dt) {
+  const h = G.hero, target = h.x + 270;
+  if (f.st !== 'aim') f.px = null;
+  if (f.st === 'in') { f.x += (target - f.x) * Math.min(1, dt * 3.4); if (Math.abs(target - f.x) < 14) { f.st = 'ride'; f.t = 0; } }
+  else if (f.st === 'ride') { f.x = target + Math.sin(f.t * 3) * 12; if (f.t > (f.throws ? 0.9 : 0.6)) {
+      f.st = 'aim'; f.t = 0; f.hi = SR() < 0.5; f.px = VW + 120; const T = Math.max(0.85, (f.px - h.x - 20) / Math.max(400, G.speed)); f.vx = (f.px - h.x - 20) / T;
+      startTele(f, f.hi ? 'duck' : 'jump', T); sfx.gun(); prompt('coon', f.hi ? 'TRIPWIRE HIGH: DUCK ▼  (low wire = JUMP)' : 'TRIPWIRE LOW: JUMP ▲  (high wire = DUCK)'); } }
+  else if (f.st === 'aim') { f.x = target; f.px -= f.vx * dt; if (f.tele <= 0) {
+      const ok = f.hi ? ducking() && h.y < 30 : h.y > 45; if (ok) dodged(f.perfect); else hurt('wire');
+      sparks(h.x + 20, f.hi ? GROUND - 150 : GROUND - 30, 12, 400, Math.PI); f.px = null; f.throws = (f.throws || 0) + 1; f.t = 0; f.st = f.throws >= 2 ? 'out' : 'ride'; } }
+  else if (f.st === 'stagger') { f.x += 150 * dt; if (f.t > 0.42) { f.st = 'ride'; f.t = 0; } }
+  else if (f.st === 'out') { f.x += 480 * dt; if (f.x > VW + 300) f.gone = true; }
+}
+function drawWire(f) {
+  if (f.st !== 'aim' || f.px == null) return; const T = G.t, hy = f.hi ? GROUND - 150 : GROUND - 28;
+  cx.fillStyle = '#3a3a44'; cx.strokeStyle = '#000'; cx.lineWidth = 3; cx.fillRect(f.px - 6, GROUND - 175, 12, 175); cx.strokeRect(f.px - 6, GROUND - 175, 12, 175);
+  cx.save(); cx.strokeStyle = TOON ? '#ff2d8a' : '#c9b48a'; cx.lineWidth = 4; cx.beginPath(); cx.moveTo(f.x + 105, GROUND - 205); cx.quadraticCurveTo((f.x + f.px) / 2, Math.min(GROUND - 205, hy) + 20 + Math.sin(T * 20) * 4, f.px, hy); cx.stroke();
+  cx.strokeStyle = '#ff3b3b'; cx.globalAlpha = 0.6 + Math.sin(T * 25) * 0.3; cx.lineWidth = 3; cx.setLineDash([12, 8]); cx.lineDashOffset = -T * 120; cx.beginPath(); cx.moveTo(f.px, hy); cx.lineTo(G.hero.x - 60, hy); cx.stroke(); cx.restore();
+  cx.fillStyle = '#ddd'; cx.beginPath(); cx.arc(f.px, hy, 8, 0, 6.283); cx.fill(); cx.stroke();
+  ring(G.hero.x + 20, hy, f);
+}
+function updDozer(b, dt) {
+  const h = G.hero, low = b.hp < b.max / 2, behind = h.x - 330, ahead = h.x + 270;
+  const mv = (tx, k) => { b.x += (tx - b.x) * Math.min(1, dt * k * 1.35); return Math.abs(tx - b.x) < 14; };
+  if (b.proj) { b.proj.p = Math.min(1, b.proj.p + dt / b.proj.T); }
+  switch (b.st) {
+    case 'intro': if (mv(behind, 1.6) && b.t > 1.4 && !(G.cineT > 0)) { b.st = 'charge0'; b.t = 0; prompt('dozer', 'BIG DOZER: jump his ram, read his throws, punch him when he overheats'); } break;
+    case 'charge0': mv(behind - 30, 3); if (b.t > 0.4) { b.st = 'charge'; b.t = 0; startTele(b, 'jump', low ? 0.9 : 1.1); } break;
+    case 'charge': b.x = behind - 30 - Math.sin(b.t * 40) * 4; if (b.tele <= 0) { b.st = 'ram'; b.t = 0; b.res = false; sfx.whoosh(); trauma(0.25); } break;
+    case 'ram': b.x += 2100 * dt; if (!b.res && b.x > h.x - 150) { b.res = true; if (h.y > 85) dodged(b.perfect); else hurt('ram'); }
+      if (b.x > ahead) { b.x = ahead; b.st = 'toss0'; b.t = 0; b.tosses = 0; } break;
+    case 'toss0': mv(ahead, 3); if (b.t > 0.3) { b.st = 'toss'; b.t = 0; const hi = SR() < 0.5, T = low ? 0.85 : 1.0; startTele(b, hi ? 'duck' : 'jump', T); b.proj = { hi, p: 0, T, x0: b.x - 60 }; sfx.whoosh(); } break;
+    case 'toss': mv(ahead, 3); if (b.tele <= 0) { const hi = b.proj.hi, ok = hi ? ducking() && h.y < 30 : h.y > 45; if (ok) dodged(b.perfect); else hurt('barrel');
+        debris(h.x + 30, hi ? GROUND - 150 : GROUND - 30, 8); b.proj = null; b.tosses++; b.t = 0; b.st = b.tosses < (low ? 4 : 3) ? 'toss0' : 'open';
+        if (b.st === 'open') { b.openT = 0; word('OVERHEATED!', ahead, GROUND - 280, '#8cff3a', 0.9); } } break;
+    case 'open': mv(ahead + Math.sin(b.t * 4) * 8, 2.5); b.openT += dt; if (Math.random() < dt * 12) smoke(b.x + 40, GROUND - 120, 2, '#bbb'); if (b.openT > 3.0) { b.st = 'back'; b.t = 0; } break;
+    case 'stagger': b.x += 120 * dt; if (b.t > 0.35) { b.st = 'open'; b.t = 0; } break;
+    case 'back': if (mv(behind, 1.8)) { b.st = 'charge0'; b.t = 0; } break;
+    case 'dead': b.vy -= 2700 * dt; b.yo += b.vy * dt; b.rot += b.rv * dt; b.x -= G.speed * 0.6 * dt; if (b.yo < 0 && b.vy < 0) { b.yo = 0; b.vy = -b.vy * 0.4; b.rv *= 0.5; sparks(b.x, GROUND - 6, 20, 520, -2.9); if (Math.abs(b.vy) < 150) b.vy = 0; } if (b.x < -600) G.boss = null; break;
+  }
+}
+function drawDozer(b) {
+  const h = G.hero, T = G.t, im = IMG.dozer; if (!im.width) return;
+  const rot = (b.rot || 0) + (b.st === 'stagger' ? Math.sin(b.t * 40) * 0.1 : Math.sin(T * 9) * 0.015) + (b.st === 'charge' ? -0.04 : 0);
+  if (b.st !== 'dead') { cx.save(); cx.globalCompositeOperation = 'lighter'; const g = cx.createLinearGradient(b.x + 90, 0, b.x + 520, 0); g.addColorStop(0, 'rgba(255,240,190,0.35)'); g.addColorStop(1, 'rgba(255,240,190,0)');
+    cx.fillStyle = g; cx.beginPath(); cx.moveTo(b.x + 90, GROUND - 330); cx.lineTo(b.x + 520, GROUND - 420); cx.lineTo(b.x + 520, GROUND - 140); cx.closePath(); cx.fill(); cx.restore(); }
+  drawImg(im, b.x + (b.kb || 0), GROUND + 6 - (b.yo || 0) - Math.abs(Math.sin(T * 12)) * 3, 340, rot, 1, b.flashT > 0 ? WHITE.dozer : null);
+  if (b.st === 'open' || b.st === 'stagger') pill(b.x, GROUND - 290, IN.device === 'kb' ? 'J · PUNCH' : 'B · PUNCH', '#8cff3a', 19);
+  if (b.st === 'charge' && b.tele > 0) { ring(h.x - 80, GROUND - 90, b); cx.save(); cx.strokeStyle = '#ff3b3b'; cx.globalAlpha = 0.6; cx.lineWidth = 4; cx.setLineDash([16, 10]); cx.lineDashOffset = -T * 160; cx.beginPath(); cx.moveTo(b.x + 170, GROUND - 30); cx.lineTo(h.x + 120, GROUND - 30); cx.stroke(); cx.restore(); }
+  if (b.st === 'toss' && b.proj) {
+    const p = b.proj.p, hi = b.proj.hi, x = lerp(b.proj.x0, h.x + 20, p), y = hi ? lerp(GROUND - 240, GROUND - 150, p) - Math.sin(Math.PI * p) * 90 : GROUND - 30;
+    cx.save(); cx.translate(x, y); cx.rotate(-p * (hi ? 9 : 14)); cx.fillStyle = TOON ? '#ff2d8a' : hi ? '#6a6f78' : '#a04a1c'; cx.strokeStyle = '#000'; cx.lineWidth = 4;
+    if (hi) { rr(-34, -24, 68, 48, 6); cx.fill(); cx.stroke(); cx.beginPath(); cx.arc(10, 0, 14, 0, 6.283); cx.stroke(); } else { cx.beginPath(); cx.arc(0, 0, 28, 0, 6.283); cx.fill(); cx.stroke(); cx.beginPath(); cx.moveTo(-28, 0); cx.lineTo(28, 0); cx.stroke(); }
+    cx.restore(); ring(h.x + 20, hi ? GROUND - 150 : GROUND - 40, b);
+  }
+  if (b.blind > 0 && b.st !== 'dead') { cx.fillStyle = '#22e0ffcc'; cx.beginPath(); cx.ellipse(b.x + 50, GROUND - 270, 40, 22, 0.2, 0, 6.283); cx.fill(); }
+}
 // ================= variety director: openers, no-repeats, adaptive pace =================
 const OPENERS = {
   ratpack: [[1.2, 'rat'], [2.6, 'rat']],
@@ -1243,7 +1327,7 @@ const OPENERS = {
   hot: [[0.5, 'heat'], [3.5, 'rat']],
 };
 function pickOpener() { const k = Object.keys(OPENERS); return k[Math.floor(SR() * k.length)]; }
-const THREATS = ['rat', 'boar', 'taxi', 'stall', 'hook', 'flare', 'block'];
+const THREATS = ['rat', 'boar', 'taxi', 'stall', 'hook', 'flare', 'block', 'coon', 'ac', 'gap'];
 function repeatBlocked(k) { if (!THREATS.includes(k)) return false; const r = G.recent; return r.length >= 2 && r[r.length - 1] === k && r[r.length - 2] === k; }
 
 // ================= update (fixed step) =================
@@ -1386,6 +1470,7 @@ function updFoe(f, dt) {
   const L = G.level;
 
   if (f.kind === 'flare') { updFlare(f, dt); return; }
+  if (f.kind === 'coon') { updCoon(f, dt); return; }
   if (f.kind === 'rat') {
     const target = h.x + f.off;
     if (f.st === 'in') { f.x += (target - f.x) * Math.min(1, dt * 3.78); if (Math.abs(target - f.x) < 12) { f.st = 'ride'; f.t = 0; } }
@@ -1424,15 +1509,16 @@ function updFoe(f, dt) {
     else if (f.st === 'out') { f.x -= 500 * dt; if (f.x < -600) f.gone = true; }
   }
   if (f.kind === 'taxi' || f.kind === 'block') {
-    if (f.st === 'warn') { if (f.t < dt * 1.5) prompt(f.hook ? 'hook' : f.stall ? 'stall' : f.kind, f.hook ? 'CRANE HOOK: DUCK ▼' : f.stall ? 'MARKET STALL: JUMP ▲' : f.kind === 'taxi' ? 'ONCOMING: JUMP ▲ (or land on the roof)' : 'ROADBLOCK: JUMP ▲'); f.x = VW + 500; if (f.tele <= Math.max(0, (f.x - h.x) / (G.speed + (f.kind === 'taxi' ? 360 : 0)) - 0.27)) { f.st = 'go'; sfx.whoosh(); } }
+    if (f.st === 'warn') { if (f.t < dt * 1.5) prompt(f.gap ? 'gap' : f.ac ? 'ac' : f.hook ? 'hook' : f.stall ? 'stall' : f.kind, f.gap ? 'ROOF GAP: JUMP ▲' : f.ac ? 'AC UNIT: JUMP ▲' : f.hook ? 'CRANE HOOK: DUCK ▼' : f.stall ? 'MARKET STALL: JUMP ▲' : f.kind === 'taxi' ? 'ONCOMING: JUMP ▲ (or land on the roof)' : 'ROADBLOCK: JUMP ▲'); f.x = VW + 500; if (f.tele <= Math.max(0, (f.x - h.x) / (G.speed + (f.kind === 'taxi' ? 360 : 0)) - 0.27)) { f.st = 'go'; sfx.whoosh(); } }
     else if (f.st === 'go') {
       f.x -= (G.speed + (f.kind === 'taxi' ? 360 : 0)) * dt;
       if (f.kind === 'block' && !f.spike && f.t < 0.1 && f.x > VW) f.x = VW + 120;
-      const half = f.kind === 'taxi' ? 175 : f.spike ? 80 : f.stall ? 110 : 100, top = f.kind === 'taxi' ? 85 : f.spike ? 40 : f.stall ? 80 : 78, over = Math.abs(f.x - (h.x + 10)) < half;
+      const half = f.kind === 'taxi' ? 175 : f.spike ? 80 : f.stall || f.ac ? 110 : 100, top = f.kind === 'taxi' ? 85 : f.spike ? 40 : f.stall || f.ac ? 82 : 78, over = Math.abs(f.x - (h.x + 10)) < half;
+      if (f.gap) { updGap(f, h); if (f.x < -400) f.gone = true; return; }
       if (f.hook) { if (!f.res && f.x < h.x + 40) { f.res = true; if (ducking() && h.y < 30) dodged(f.perfect); else hurt('hook'); } if (f.x < -400) f.gone = true; return; }
       if (over) {
         if (f.kind === 'taxi' && h.y > 70 && h.y < 150 && h.vy < 0 && !f.hopped) { f.hopped = true; h.vy = 900; h.slam = false; word('ROOF HOP!', h.x, GROUND - 275, '#ffd23a', 1.1); h.tricks.push('ROOF HOP'); h.trickPts += 350; addNitro(15); sfx.land(0.8); sparks(h.x, GROUND - 120, 14, 420, -1.6); }
-        else if (!f.res && f.x < h.x + 40) { f.res = true; if (h.y > top || f.hopped) { if (!f.hopped) dodged(f.perfect); } else { if (f.stall) paint(f.x, GROUND - 70, 30, 400); if (hurt(f.kind === 'taxi' ? 'taxi' : f.spike ? 'spike' : f.stall ? 'stall' : 'block') && f.kind === 'block' && !f.spike) { f.st = 'ko'; f.kx = G.speed + 300; f.vy = 600; f.y = 0; f.rv = -8; f.rot = 0; debris(f.x, GROUND - 40, 16); } } }
+        else if (!f.res && f.x < h.x + 40) { f.res = true; if (h.y > top || f.hopped) { if (!f.hopped) dodged(f.perfect); } else { if (f.stall) paint(f.x, GROUND - 70, 30, 400); if (hurt(f.kind === 'taxi' ? 'taxi' : f.spike ? 'spike' : f.stall ? 'stall' : f.ac ? 'ac' : 'block') && f.kind === 'block' && !f.spike) { f.st = 'ko'; f.kx = G.speed + 300; f.vy = 600; f.y = 0; f.rv = -8; f.rot = 0; debris(f.x, GROUND - 40, 16); } } }
       }
       if (f.x < -400) f.gone = true;
     }
@@ -1518,6 +1604,8 @@ function drawFoe(f, refl) {
 function drawBlock(f) {
   if (f.st === 'warn') return;
   if (f.stall) { drawStall(f); return; }
+  if (f.gap) return;
+  if (f.ac) { drawImg(IMG.acunit, f.x, GROUND + 4 - (f.y || 0), 230, f.rot || 0); return; }
   if (f.hook) { drawHook(f); return; }
   if (f.spike) { cx.save(); cx.translate(f.x, GROUND); cx.fillStyle = '#222'; cx.fillRect(-80, -6, 160, 8); cx.fillStyle = '#c9c9d6'; for (let i = -78; i < 78; i += 12) { cx.beginPath(); cx.moveTo(i, -5); cx.lineTo(i + 6, -22); cx.lineTo(i + 12, -5); cx.fill(); } cx.strokeStyle = '#000'; cx.lineWidth = 2; cx.strokeRect(-80, -6, 160, 8); cx.restore(); if (f.x > G.hero.x + 60) pill(f.x, GROUND - 60, 'SPIKES · JUMP', '#ff3b3b', 15); return; }
   cx.save(); cx.translate(f.x, GROUND - (f.y || 0)); if (f.rot) cx.rotate(f.rot * 0.4);
@@ -1610,6 +1698,7 @@ function draw(rdt) {
   cx.fillStyle = '#ffd23a'; const dash = 180, off = G.dist % dash; for (let x = -300 - off; x < VW + 300; x += dash) cx.fillRect(x, GROUND + 40, 95, 8);
   cx.fillStyle = 'rgba(255,255,255,0.08)'; for (let i = 0; i < 14; i++) { const ly = GROUND + 12 + (i * 37) % 120, len = 60 + (i % 4) * 50, xo = ((G.dist * (1.2 + (i % 3) * 0.15) + i * 173) % (VW + 600)); cx.fillRect(VW + 300 - xo, ly, len, 2); }
   drawDark();
+  for (const f of G.foes) if (f.gap) drawGap(f);
   // ramps
   for (const r of G.ramps) {
     cx.fillStyle = '#3b2a1c'; cx.strokeStyle = '#000'; cx.lineWidth = 4; cx.beginPath(); cx.moveTo(r.x, GROUND); cx.lineTo(r.x + r.w, GROUND - r.h); cx.lineTo(r.x + r.w, GROUND); cx.closePath(); cx.fill(); cx.stroke();
@@ -1629,6 +1718,7 @@ function draw(rdt) {
     if (f.kind === 'cop' && f.st === 'ahead') pill(f.x + 60, GROUND - 170, 'HOLD X · SPRAY', '#22e0ff', 18);
     if (f.tele > 0 && f.kind === 'rat') ring(f.x - 20, GROUND - (f.low ? 60 : 175), f);
     if (f.kind === 'flare') drawFlareProj(f);
+    if (f.kind === 'coon') drawWire(f);
     if (f.tele > 0 && f.kind === 'cop') { ring(f.x + 60, GROUND - 150, f); cx.save(); cx.globalCompositeOperation = 'lighter'; glow(f.x + 165, GROUND - 60, 120 + Math.sin(T * 40) * 20, '#fff6d0', 0.8); cx.restore(); }
     if (f.tele > 0 && f.kind === 'boar') {
       const gx = f.x + 100, gy = GROUND - 128, tyy = f.high ? GROUND - 140 - h.y : GROUND - 25, ex = VW + 300;
@@ -1654,7 +1744,7 @@ function draw(rdt) {
     if (f.st === 'warn') { const a = 0.4 + Math.sin(T * 25) * 0.3, g = cx.createLinearGradient(VW - 200, 0, VW, 0); g.addColorStop(0, 'rgba(255,59,59,0)'); g.addColorStop(1, `rgba(255,59,59,${a})`);
       cx.fillStyle = g; cx.fillRect(VW - 200, GROUND - 300, 200, 340);
       const p = Math.max(0, f.tele / f.teleMax), x = VW - 110, y = GROUND - 250; cx.lineWidth = 5; cx.strokeStyle = p < 0.3 ? '#ffd23a' : '#ff3b3b'; cx.beginPath(); cx.arc(x, y, 30, -1.5708, -1.5708 + 6.2832 * p); cx.stroke();
-      pill(x - 20, y - 62, f.hook ? 'CRANE HOOK' : f.stall ? 'STALL' : f.kind === 'block' ? 'ROADBLOCK' : 'ONCOMING', '#ff3b3b', 18); pill(x - 20, y + 60, glyph(f.need || 'jump'), '#ffffff', 18); }
+      pill(x - 20, y - 62, f.gap ? 'ROOF GAP' : f.ac ? 'AC UNIT' : f.hook ? 'CRANE HOOK' : f.stall ? 'STALL' : f.kind === 'block' ? 'ROADBLOCK' : 'ONCOMING', '#ff3b3b', 18); pill(x - 20, y + 60, glyph(f.need || 'jump'), '#ffffff', 18); }
   }
   if (G.boss && G.boss.kind === 'chopper') drawBoss(G.boss);
   // particles
