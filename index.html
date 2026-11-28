@@ -259,10 +259,10 @@ const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => v < a ? 
 // ================= Cartoon mode: kid-friendly swap, same gameplay =================
 let TOON = false;
 try { const q = new URLSearchParams(location.search).get('cartoon'); if (q === '1' || q === '0') localStorage.setItem('ga_toon', q); TOON = localStorage.getItem('ga_toon') === '1'; } catch (e) {}
-const TT = [['MOLOTOV', 'PAINT BALLOON'], ['HIGH LASER', 'HIGH PAINT SHOT'], ['LOW LASER', 'LOW PAINT SHOT'], ['SNIPER', 'PAINT SHOT'], ['STRAFE RUN', 'PAINT RUN'], ['BLAM!', 'SPLAT!'], ['TORCHED!', 'SPLATTED!'], ['SNIPED!', 'PAINTED!'], ['STRAFED!', 'SPLASHED!'], ['BUSTED UP!', 'SPLAT ATTACK!'], ['COP DOWN!', 'COP SPLATTED!'], ['SMASHED!', 'BONK!'], ['SMASH!', 'BONK!'], ['HOME RUN!', 'BOINK!'], ['RAMMED!', 'BUMPED!'], ['WIPEOUT!', 'OOPS!'], ['BAT ×', 'FOAM BAT ×']];
+const TT = [['MOLOTOV', 'PAINT BALLOON'], ['HIGH LASER', 'HIGH PAINT SHOT'], ['LOW LASER', 'LOW PAINT SHOT'], ['SNIPER', 'PAINT SHOT'], ['STRAFE RUN', 'PAINT RUN'], ['BLAM!', 'SPLAT!'], ['TORCHED!', 'SPLATTED!'], ['SCORCHED!', 'SPLATTED!'], ['FLARE INCOMING', 'PAINT FLARE'], ['SNIPED!', 'PAINTED!'], ['STRAFED!', 'SPLASHED!'], ['BUSTED UP!', 'SPLAT ATTACK!'], ['COP DOWN!', 'COP SPLATTED!'], ['SMASHED!', 'BONK!'], ['SMASH!', 'BONK!'], ['HOME RUN!', 'BOINK!'], ['RAMMED!', 'BUMPED!'], ['WIPEOUT!', 'OOPS!'], ['BAT ×', 'FOAM BAT ×']];
 function tt(s) { if (!TOON || typeof s !== 'string') return s; if (s === 'BAT') return 'FOAM BAT'; for (const [a, b] of TT) if (s.includes(a)) s = s.split(a).join(b); return s; }
 const IMG = {}, WHITE = {}, RED = {};
-const names = ['boar_toon', 'tusk_toon', 'hero_ride', 'hero_punch', 'hero_wheelie', 'hero_air', 'hero_spray', 'hero_duck', 'rat', 'boar', 'taxi', 'cop', 'tusk', 'heli', 'swat', 'street', 'bg_market', 'bg_docks'];
+const names = ['train', 'railking', 'flare', 'bg_subway', 'boar_toon', 'tusk_toon', 'hero_ride', 'hero_punch', 'hero_wheelie', 'hero_air', 'hero_spray', 'hero_duck', 'rat', 'boar', 'taxi', 'cop', 'tusk', 'heli', 'swat', 'street', 'bg_market', 'bg_docks'];
 function tinted(img, col) { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const k = c.getContext('2d'); k.drawImage(img, 0, 0); k.globalCompositeOperation = 'source-in'; k.fillStyle = col; k.fillRect(0, 0, c.width, c.height); return c; }
 const loaded = Promise.all(names.map(n => new Promise(r => { const i = new Image(); i.onload = r; i.onerror = r; i.src = n + '.webp'; IMG[n] = i; })))
   .then(() => { for (const n of names) if (n !== 'street' && !n.startsWith('bg_') && IMG[n].width) { WHITE[n] = tinted(IMG[n], '#fff'); RED[n] = tinted(IMG[n], '#ff2a2a'); } makeDistricts(); makeTusk(); makeSwat(); });
@@ -426,7 +426,7 @@ function reset() {
     wanted: 0, crimeT: 99, copT: 6, shield: 0, magnetT: 0, hypeT: 0,
     hero: { x: 240, vx: 0, y: 0, vy: 0, rot: 0, sx: 1, flipT: -1, whipT: -1, coyote: 0, duckHold: 0, punchT: -1, inv: 0, sus: 0, susV: 0, air: 0, hurtT: 0, tricks: [], trickPts: 0, skyT: 0, wheelieT: 0, slam: false },
     foes: [], fx: [], words: [], cans_: [], pups: [], spots: [], spotT: 6, bombs: [], weapon: null, inTunnel: false, maxHp: 3, shieldHits: 1, drain: 1.5, rageGain: 1, topBonus: 0, rageTime: 4.5, tags: [], ramps: [], spawnT: 1.6, pupT: 9, ts: 1, tsTarget: 1, slowT: 0, stop: 0, trauma: 0, zoomKick: 0, flash: 0,
-    seen: {}, prompt: null, banner: null, bgX: 0, fgX: 0, running: false, paused: false, over: false, lightT: 12, light: 0, sprayUse: 0,
+    recent: [], script: [], whiffT: 0, whiffs: 0, whiffClear: 0, jumpTired: 1, lastLand: -9, cleanT: 0, lastPress: {}, dark: 0, darkCD: 8, trainT: 4, btrain: null, seen: {}, prompt: null, banner: null, bgX: 0, fgX: 0, running: false, paused: false, over: false, lightT: 12, light: 0, sprayUse: 0,
     impacts: [], inkT: 0, camKick: 0, ghosts: [], bumpT: 0.5, stats: { tags: 0, kos: 0, cops: 0, bestTrick: 0, maxWanted: 0, flips: 0, bosses: 0, rages: 0, escapes: 0 }, boss: null, bossCount: 0, district: 0, prevDistrict: 0, distFade: 0, goalDone: false, cam: { y: 0, vy: 0, z: 1 },
   };
   RAIN.length = 0; for (let i = 0; i < 160; i++) RAIN.push({ x: Math.random() * 1700, y: Math.random() * 640, l: 14 + Math.random() * 24, s: 0.7 + Math.random() * 0.6 });
@@ -458,8 +458,8 @@ function hurt(src) {
   const h = G.hero; if (h.inv > 0 || G.nitroT > 0 || G.cineT > 0 || PANEL.t >= 0) return false;
   if (G.shield > 0) { G.shieldLeft = (G.shieldLeft || G.shieldHits) - 1; if (G.shieldLeft <= 0) { G.shield = 0; G.shieldLeft = 0; } h.inv = 0.8; word('BLOCKED!', h.x, GROUND - 230 - h.y, '#22e0ff', 1); shock(h.x, GROUND - 100 - h.y, '#22e0ff'); sfx.punch(); trauma(0.3); return false; }
   GA.track('ga_hit', { src, level: G.level, district: DISTRICTS[G.district].name, hp_left: G.hp - 1, wanted: Math.floor(G.wanted), t: Math.round(G.t) });
-  G.hp--; h.inv = 1.4; h.hurtT = 0.25; h.vx -= 900; h.susV += 300; impact(h.x + 20, GROUND - 120 - h.y, 1.2); trauma(0.7); G.combo = 1; G.comboT = 0; G.flash = 0.25; sfx.hurt(); buzz(160); hitstop(0.08);
-  const label = { hook: 'CLOTHESLINED!', stall: 'SMOOTHIE!', spike: 'FLAT TYRE!', molly: 'TORCHED!', snipe: 'SNIPED!', strafe: 'STRAFED!', taxi: 'CRUNCH!', gun: 'BLAM!', bail: 'BAILED!', ram: 'RAMMED!', block: 'SMASHED!' }[src] || 'WHAM!';
+  G.cleanT = 0; G.hp--; h.inv = 1.4; h.hurtT = 0.25; h.vx -= 900; h.susV += 300; impact(h.x + 20, GROUND - 120 - h.y, 1.2); trauma(0.7); G.combo = 1; G.comboT = 0; G.flash = 0.25; sfx.hurt(); buzz(160); hitstop(0.08);
+  const label = { flare: 'SCORCHED!', plough: 'PLOUGHED!', pipe: 'BONKED!', hook: 'CLOTHESLINED!', stall: 'SMOOTHIE!', spike: 'FLAT TYRE!', molly: 'TORCHED!', snipe: 'SNIPED!', strafe: 'STRAFED!', taxi: 'CRUNCH!', gun: 'BLAM!', bail: 'BAILED!', ram: 'RAMMED!', block: 'SMASHED!' }[src] || 'WHAM!';
   word(label, h.x + 20, GROUND - 210 - h.y, '#ff3b3b', 1.2); sparks(h.x + 30, GROUND - 90 - h.y, 22); debris(h.x, GROUND - 60 - h.y, 6);
   G.lastHit = src; if (G.hp <= 0) gameOver(); return true;
 }
@@ -468,12 +468,12 @@ function dodged(perfect) {
   if (perfect) { word('PERFECT!', h.x, GROUND - 250 - h.y, '#22e0ff', 1.15); addNitro(22); addScore(200); bulletTime(0.32); sfx.perfect(); bumpCombo(); shock(h.x, GROUND - 100 - h.y, '#22e0ff'); }
   else { word('CLOSE!', h.x + 40, GROUND - 225 - h.y, '#ffffff', 0.7); addNitro(8); addScore(60); }
 }
-function checkPerfect(action) { for (const f of G.foes) if (f.tele > 0 && f.need === action && f.tele < 0.33) f.perfect = true; const b = G.boss; if (b && b.tele > 0 && b.need === action && b.tele < 0.33) b.perfect = true; }
+function checkPerfect(action) { const prev = G.lastPress[action] ?? -9; G.lastPress[action] = G.t; if (G.t - prev < 0.45) return; for (const f of G.foes) if (f.tele > 0 && f.need === action && f.tele < 0.33) f.perfect = true; const b = G.boss; if (b && b.tele > 0 && b.need === action && b.tele < 0.33) b.perfect = true; }
 function prompt(type, text) { if (G.seen[type]) return; G.seen[type] = true; G.prompt = { text: tt(text), t: 0 }; bulletTime(0.55); }
 function startTele(f, need, dur) { dur = Math.max(0.8, dur * 0.92); f.tele = dur; f.teleMax = dur; f.need = need; f.perfect = false; sfx.warn(); }
 
 // ================= spawning =================
-function spawn() {
+function spawn(force) {
   if (G.calmT > 0) { G.spawnT = 0.5; return; }
   const busy = G.foes.some(f => f.st === 'warn' || (f.tele > 0) || f.st === 'wind' || f.st === 'aim' || f.st === 'rev');
   if (G.boss) { if (SR() < 0.5) G.cans_.push({ x: VW + 60, y: SR() < 0.5 ? 0 : 150 }); G.spawnT = rnd(2, 3); return; }
@@ -482,13 +482,17 @@ function spawn() {
   if (cnt('rat') < (L >= 3 ? 2 : 1)) rep(mix.rat, 'rat');
   if (cnt('boar') < 1 && G.t > 10) rep(mix.boar, 'boar');
   if (cnt('taxi') < 1 && G.t > 5) rep(mix.taxi, 'taxi');
+  if (cnt('flare') < 1 && mix.flare) rep(mix.flare, 'flare');
   if (D.hazard && cnt('block') < 1) rep(3, D.hazard);
   if (cnt('block') < 1 && G.wanted >= 3) opts.push('block');
   if (G.t > 3) opts.push('ramp', 'ramp');
   opts.push('can'); if (G.tags.length < 1) opts.push('tag', 'tag');
-  let k = G.t < 2.5 ? 'rat' : opts[Math.floor(SR() * opts.length)];
-  if (busy && ['rat', 'boar', 'taxi', 'block', 'stall', 'hook'].includes(k)) { G.spawnT = 0.6; return; }
+  let k = force || opts[Math.floor(SR() * opts.length)]; for (let tries = 0; tries < 4 && repeatBlocked(k); tries++) k = opts[Math.floor(SR() * opts.length)];
+  if (k === 'heat') { crime(1.3); G.copT = 1; return; }
+  if (busy && THREATS.includes(k) && !force) { G.spawnT = 0.6; return; }
+  if (THREATS.includes(k)) { G.recent.push(k); if (G.recent.length > 4) G.recent.shift(); }
   if (k === 'rat') G.foes.push({ kind: 'rat', x: -300, st: 'in', t: 0, hp: 2, tele: 0, attacks: 0, blind: 0, off: cnt('rat') ? 340 : 250 });
+  if (k === 'flare') G.foes.push({ kind: 'flare', x: -300, st: 'in', t: 0, hp: 2, tele: 0, blind: 0, throws: 0 });
   if (k === 'boar') G.foes.push({ kind: 'boar', x: -360, st: 'in', t: 0, hp: 2, tele: 0, attacks: 0, blind: 0, high: true });
   if (k === 'taxi') { G.foes.push({ kind: 'taxi', x: VW + 500, st: 'warn', t: 0, tele: 1.3, teleMax: 1.3, need: 'jump' }); if (SR() < 0.45) G.ramps.push({ x: VW + 100, w: 150, h: 70 }); }
   if (k === 'block') { G.foes.push({ kind: 'block', x: VW + 500, st: 'warn', t: 0, tele: 1.4, teleMax: 1.4, need: 'jump' }); if (SR() < 0.6) G.ramps.push({ x: VW + 60, w: 170, h: 85 }); }
@@ -497,7 +501,8 @@ function spawn() {
   if (k === 'tag') { G.tags.push({ x: VW + 80, w: 200, p: 0, done: false }); if (G.cans < 3) G.cans_.push({ x: VW + 40, y: 0 }); }
   if (k === 'stall') G.foes.push({ kind: 'block', stall: true, x: VW + 500, st: 'warn', t: 0, tele: 1.3, teleMax: 1.3, need: 'jump' });
   if (k === 'hook') G.foes.push({ kind: 'block', hook: true, x: VW + 500, st: 'warn', t: 0, tele: 1.3, teleMax: 1.3, need: 'duck' });
-  G.spawnT = Math.max(1.5, 3.2 - L * 0.3) * rnd(0.8, 1.2);
+  const pace = G.cleanT > 20 ? 0.8 : G.hp <= 1 ? 1.25 : 1;
+  G.spawnT = Math.max(1.4, 3.2 - L * 0.3) * rnd(0.75, 1.25) * pace;
 }
 const PUPS = { shield: ['#22e0ff', 'SHIELD'], boombox: ['#ff2d8a', 'BOOMBOX'], magnet: ['#ffd23a', 'MAGNET'], hype: ['#8cff3a', 'HYPE ×2'] };
 function pickPup() { const k = Object.keys(PUPS); return k[Math.floor(SR() * k.length)]; }
@@ -518,13 +523,24 @@ function applyPup(type, x, y) {
 
 // ================= combat =================
 const inFront = (f, a = 40, b = 300) => { const dx = f.x - G.hero.x; return dx > a && dx < b; };
-const isGang = f => f.kind === 'rat' || f.kind === 'boar';
+const isGang = f => f.kind === 'rat' || f.kind === 'boar' || f.kind === 'flare';
 function doPunch() {
   GA.once('punch', { t: Math.round(G.t) });
   const h = G.hero; h.punchT = 0; sfx.whoosh(); h.vx += 900; G.camKick = 1;
-  if (bossLive() && G.boss.kind === 'tusk' && inFront(G.boss, 20, 310)) { bossHit(1, 'POW!'); return true; }
-  for (const f of G.foes) if (isGang(f) && f.st !== 'ko' && inFront(f, 20, 290)) { strike(f, false); return true; }
-  return false;
+  if (bossLive() && groundBoss(G.boss) && inFront(G.boss, 20, 310)) { bossHit(1, 'POW!'); return true; }
+  for (const f of G.foes) if (isGang(f) && f.st !== 'ko' && inFront(f, 20, 290)) {
+    if (f.kind === 'rat' && f.st === 'ride' && f.guardT > 0) { // spam into a guarding rat gets blocked and punished
+      sparks(f.x - 60, GROUND - 140, 10, 500, Math.PI); sfx.land(0.5); word('BLOCKED!', f.x - 20, GROUND - 220, '#aaaaaa', 0.9); h.vx -= 700; G.combo = 1;
+      f.st = 'wind'; f.t = 0; startTele(f, f.low ? 'jump' : 'duck', 0.72); return true;
+    }
+    if ((f.kind === 'rat' || f.kind === 'flare') && (f.st === 'wind' || f.st === 'throw') && f.tele > 0.12) { f.hp -= 1; word('COUNTER!', f.x, GROUND - 250, '#22e0ff', 1.1); addNitro(15); addScore(250); sfx.perfect(); bulletTime(0.25); }
+    strike(f, false); if (f.kind === 'rat') f.guardT = 1.1; G.whiffs = 0; return true;
+  }
+  whiff(); return false;
+}
+function whiff() {
+  const h = G.hero; G.whiffs = Math.min(4, G.whiffs + 1); G.whiffClear = 1.2;
+  G.whiffT = 0.22 + 0.12 * G.whiffs; if (G.whiffs >= 2) { G.combo = 1; G.comboT = 0; word(G.whiffs >= 3 ? 'WINDED' : 'WHIFF', h.x + 70, GROUND - 230, '#9a9aa8', 0.7); }
 }
 function strike(f, air) {
   impact(f.x - 50, GROUND - 140 - (air ? 40 : 0)); f.kb = 160; f.sq = 0.82;
@@ -557,18 +573,18 @@ let onRamp = false;
 function airLeft() { const h = G.hero, g = C.GRAV * (h.slam ? 2.6 : 1); return (h.vy + Math.sqrt(Math.max(0, h.vy * h.vy + 2 * g * h.y))) / g; }
 function tryJump() {
   const h = G.hero;
-  if (grounded() || h.coyote > 0 || onRamp) { h.vy = C.JUMP + (G.speed - C.BASE) * 0.12; h.y = Math.max(h.y, 1); h.coyote = 0; h.tricks = []; h.trickPts = 0; sfx.jump(); checkPerfect('jump'); dust(h.x - 60, 8); return true; }
+  if (grounded() || h.coyote > 0 || onRamp) { G.jumpTired = (G.t - G.lastLand < 0.35 && !onRamp) ? Math.max(0.62, G.jumpTired - 0.14) : 1; h.vy = (C.JUMP + (G.speed - C.BASE) * 0.12) * G.jumpTired; if (G.jumpTired < 0.9) word('TIRED', h.x - 40, GROUND - 190, '#9a9aa8', 0.6); h.y = Math.max(h.y, 1); h.coyote = 0; h.tricks = []; h.trickPts = 0; sfx.jump(); checkPerfect('jump'); dust(h.x - 60, 8); return true; }
   if (h.y > 65 && h.flipT < 0 && h.whipT < 0 && airLeft() > C.FLIP * 0.9) { h.flipT = 0; sfx.whoosh(); return true; }
   return false;
 }
 function airTrick() {
   const h = G.hero;
-  const b = G.boss; if (bossLive() && ((b.kind === 'tusk' && inFront(b, -40, 290)) || (b.kind === 'chopper' && b.low && h.y > 100 && Math.abs(b.x - h.x) < 290))) { bossHit(2, 'AIR STRIKE!'); h.tricks.push('AIR STRIKE'); h.trickPts += 600; return; }
+  const b = G.boss; if (bossLive() && ((groundBoss(b) && inFront(b, -40, 290)) || (b.kind === 'chopper' && b.low && h.y > 100 && Math.abs(b.x - h.x) < 290))) { bossHit(2, 'AIR STRIKE!'); h.tricks.push('AIR STRIKE'); h.trickPts += 600; return; }
   for (const f of G.foes) if (isGang(f) && f.st !== 'ko' && inFront(f, -40, 260)) { strike(f, true); h.tricks.push('AIR STRIKE'); h.trickPts += 400; return; }
   if (h.whipT < 0 && h.flipT < 0 && airLeft() > C.WHIP * 0.85) { h.whipT = 0; sfx.whoosh(); }
 }
 function land() {
-  const h = G.hero, v = -h.vy;
+  const h = G.hero, v = -h.vy; G.lastLand = G.t;
   h.y = 0; h.vy = 0; h.susV += v * 0.085;
   const bail = (h.flipT >= 0 && h.flipT / C.FLIP < 0.85) || (h.whipT >= 0 && h.whipT / C.WHIP < 0.8);
   h.flipT = -1; h.whipT = -1; h.rot = 0; h.sx = 1;
@@ -585,7 +601,7 @@ function land() {
   if (h.slam && v > 1100) {
     word('SLAM!', h.x, GROUND - 200, '#ff2d8a', 1.1); shock(h.x, GROUND - 10, '#ff2d8a'); trauma(0.5);
     for (const f of G.foes) if (isGang(f) && f.st !== 'ko' && Math.abs(f.x - h.x) < 300) ko(f, 1.1);
-    if (bossLive() && G.boss.kind === 'tusk' && Math.abs(G.boss.x - h.x) < 330) bossHit(2, 'SLAM!');
+    if (bossLive() && groundBoss(G.boss) && Math.abs(G.boss.x - h.x) < 330) bossHit(2, 'SLAM!');
   }
   h.tricks = []; h.trickPts = 0; h.air = 0; h.slam = false; h.skyT = 0;
   if (v > 600) { sfx.land(v / 1600); dust(h.x, 14); sparks(h.x - 70, GROUND - 4, 10, 400, -2.8); sparks(h.x + 70, GROUND - 4, 8, 400, -0.5); trauma(Math.min(0.35, v / 5000)); buzz(20); }
@@ -610,9 +626,10 @@ const DAILY = GOALS[Math.abs(daySeed) % GOALS.length];
 // ================= districts =================
 // Each district is data: look, music key, enemy mix, hazard. Optional `layers` will take painted art: [{ img, speed, y, h }].
 const DISTRICTS = [
-  { name: 'OLD TOWN', sub: 'where it started', sky: '#1b0e30', haze: '#ff8a3a', key: 0, mix: { rat: 2, boar: 2, taxi: 2 }, hazard: null },
-  { name: 'NEON MARKET', sub: 'gang turf · watch the stalls', sky: '#2a0b2e', haze: '#ff2d8a', key: 3, mix: { rat: 3, boar: 1, taxi: 1 }, hazard: 'stall' },
-  { name: 'THE DOCKS', sub: 'end of the line · duck the hooks', sky: '#071a26', haze: '#18b6c9', key: -2, mix: { rat: 1, boar: 3, taxi: 1 }, hazard: 'hook' },
+  { name: 'OLD TOWN', sub: 'where it started', sky: '#1b0e30', haze: '#ff8a3a', key: 0, mix: { rat: 2, boar: 2, taxi: 2 }, hazard: null, boss: 'tusk' },
+  { name: 'NEON MARKET', sub: 'gang turf · watch the stalls', sky: '#2a0b2e', haze: '#ff2d8a', key: 3, mix: { rat: 3, boar: 1, taxi: 1 }, hazard: 'stall', boss: 'chopper' },
+  { name: 'THE DOCKS', sub: 'end of the line · duck the hooks', sky: '#071a26', haze: '#18b6c9', key: -2, mix: { rat: 1, boar: 3, taxi: 1 }, hazard: 'hook', boss: 'tusk' },
+  { name: 'SUBWAY', sub: 'underground · lights out', sky: '#05070c', haze: '#3cffb0', key: -5, mix: { rat: 2, boar: 1, taxi: 0, flare: 3 }, hazard: null, boss: 'rail' },
 ];
 const BGC = [];
 function crane(k, x, base) {
@@ -625,7 +642,7 @@ function crane(k, x, base) {
 }
 function makeDistricts() {
   const im = IMG.street; if (!im.width) return;
-  const painted = { 1: IMG.bg_market, 2: IMG.bg_docks };
+  const painted = { 1: IMG.bg_market, 2: IMG.bg_docks, 3: IMG.bg_subway };
   DISTRICTS.forEach((d, i) => {
     if (painted[i] && painted[i].width) { BGC[i] = painted[i]; return; }
     const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const k = c.getContext('2d'); k.drawImage(im, 0, 0);
@@ -647,15 +664,15 @@ function makeDistricts() {
     BGC[i] = c;
   });
 }
-function nextDistrict() { GA.track('ga_district', { to: DISTRICTS[(G.district + 1) % DISTRICTS.length].name, t: Math.round(G.t) }); G.prevDistrict = G.district; G.district = (G.district + 1) % DISTRICTS.length; G.distFade = 1; const d = DISTRICTS[G.district]; cineIntro(d.name, d.sub, '#22e0ff'); G.cineT = 1.6; G.wanted = Math.max(0, G.wanted - 2); G.flash = 0; }
+function nextDistrict() { const nd = ROUTE[(ROUTE.indexOf(G.district) + 1) % ROUTE.length]; GA.track('ga_district', { to: DISTRICTS[nd].name, t: Math.round(G.t) }); G.prevDistrict = G.district; G.district = nd; G.darkCD = 6; G.distFade = 1; const d = DISTRICTS[G.district]; cineIntro(d.name, d.sub, '#22e0ff'); G.cineT = 1.6; G.wanted = Math.max(0, G.wanted - 2); G.flash = 0; }
 
 // ================= bosses =================
-const BOSSES = { tusk: { name: 'BIG TUSK', sub: 'gang kingpin', hp: 10 }, chopper: { name: 'AIR UNIT 9', sub: 'police chopper', hp: 8 } };
+const BOSSES = { tusk: { name: 'BIG TUSK', sub: 'gang kingpin', hp: 10 }, chopper: { name: 'AIR UNIT 9', sub: 'police chopper', hp: 8 }, rail: { name: 'RAIL KING', sub: 'subway gang boss', hp: 9 } };
 let TUSK = null;
 function makeTusk() { if (IMG.tusk && IMG.tusk.width) { TUSK = IMG.tusk; return; } const im = IMG.boar; if (!im.width) return; const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const k = c.getContext('2d'); k.drawImage(im, 0, 0); k.globalCompositeOperation = 'source-atop'; k.globalAlpha = 0.3; k.fillStyle = '#ffb000'; k.fillRect(0, 0, c.width, c.height); TUSK = c; }
 function startBoss() {
-  const kind = G.bossCount % 2 === 0 ? 'tusk' : 'chopper'; G.bossCount++;
-  const B = BOSSES[kind], hp = B.hp + Math.floor((G.bossCount - 1) / 2) * 3; GA.track('ga_boss_start', { boss: kind, nth: G.bossCount, hp_player: G.hp, t: Math.round(G.t) }); G.bossStartT = G.t;
+  const kind = DISTRICTS[G.district].boss || 'tusk'; G.bossCount++;
+  const B = BOSSES[kind], hp = B.hp + Math.floor((G.bossCount - 1) / 3) * 3; GA.track('ga_boss_start', { boss: kind, nth: G.bossCount, hp_player: G.hp, t: Math.round(G.t) }); G.bossStartT = G.t;
   G.boss = { kind, hp, max: hp, x: kind === 'tusk' ? -460 : VW + 320, y: kind === 'chopper' ? -220 : 0, yo: 0, st: 'intro', t: 0, tele: 0, teleMax: 1, need: '', perfect: false, flashT: 0, blind: 0, nitroHit: false, shots: 0 };
   for (const f of G.foes) if (f.st !== 'ko' && (f.kind === 'rat' || f.kind === 'boar' || f.kind === 'cop')) f.st = 'out';
   cineIntro(B.name, B.sub, '#ff3b3b'); sfx.warn(); trauma(0.4);
@@ -668,12 +685,12 @@ function bossHit(dmg, how) {
   b.flashT = 0.1; hitstop(0.05); trauma(0.35); sfx.punch(); buzz(40);
   const bx = b.x, by = bossY(b); sparks(bx, by, 22, 650); shock(bx, by, '#ffd23a'); word(how || 'HIT!', bx, by - 90, '#ffd23a', 1.1);
   addScore(300 * dmg); addNitro(6 * dmg); bumpCombo();
-  if (b.hp <= 0) bossDown(); else if (b.kind === 'tusk' && (b.st === 'open' || b.st === 'stagger')) { b.st = 'stagger'; b.t = 0; }
+  if (b.hp <= 0) bossDown(); else if (groundBoss(b) && (b.st === 'open' || b.st === 'stagger')) { b.st = 'stagger'; b.t = 0; }
   return true;
 }
 function bossDown() {
   G.calmT = 6; GA.track('ga_boss_down', { boss: G.boss.kind, fight_s: Math.round(G.t - (G.bossStartT || G.t)), hp_player: G.hp });
-  const b = G.boss; b.st = 'dead'; b.t = 0; b.vy = b.kind === 'tusk' ? 1000 : 0; b.rot = 0; b.rv = -6; b.tele = 0;
+  const b = G.boss; b.st = 'dead'; b.t = 0; b.vy = groundBoss(b) ? 1000 : 0; b.rot = 0; b.rv = -6; b.tele = 0;
   panelShot('K.O.!', '#ff3b3b', b.x, bossY(b), true);
   banner('BOSS DOWN', '#8cff3a', '+5,000'); addScore(5000); addNitro(100); G.stats.bosses++; sfx.boom(); hitstop(0.18); bulletTime(1.1); trauma(1); G.zoomKick = 0.12;
   const by = bossY(b); debris(b.x, by, 24); smoke(b.x, by, 16, '#333');
@@ -683,6 +700,7 @@ function bossDown() {
 function updBoss(b, dt) {
   const h = G.hero; if (b.kb) b.kb *= Math.exp(-9 * dt); if (b.recoil) b.recoil *= Math.exp(-10 * dt); b.t += dt; if (b.flashT > 0) b.flashT -= dt; if (b.tele > 0) b.tele -= dt;
   const low = b.hp < b.max / 2;
+  if (b.kind === 'rail') { if (G.nitroT > 0 && !b.nitroHit && bossLive() && Math.abs(b.x - h.x) < 240) { b.nitroHit = true; bossHit(3, 'SMASH!'); } if (G.nitroT <= 0) b.nitroHit = false; updRail(b, dt); return; }
   if (G.nitroT > 0 && b.kind === 'tusk' && !b.nitroHit && bossLive() && Math.abs(b.x - h.x) < 240) { b.nitroHit = true; bossHit(3, 'SMASH!'); }
   if (G.nitroT <= 0) b.nitroHit = false;
   if (b.kind === 'tusk') {
@@ -751,6 +769,7 @@ function drawChopper(b) {
 }
 function drawBoss(b) {
   const h = G.hero, T = G.t;
+  if (b.kind === 'rail') { drawRail(b); return; }
   if (b.kind === 'tusk') {
     if (!TUSK) return;
     if (b.st !== 'dead') { cx.save(); cx.globalCompositeOperation = 'lighter'; glow(b.x, GROUND - 120, 170, '#ffb000', 0.3); cx.restore(); }
@@ -916,7 +935,7 @@ function useWeapon() {
   if (w.type === 'bat') {
     h.punchT = 0; h.batT = 0; sfx.whoosh(); h.vx += 1000; G.camKick = 1.3;
     let hit = false;
-    if (bossLive() && G.boss.kind === 'tusk' && inFront(G.boss, 10, 380)) { bossHit(2, 'HOME RUN!'); hit = true; }
+    if (bossLive() && groundBoss(G.boss) && inFront(G.boss, 10, 380)) { bossHit(2, 'HOME RUN!'); hit = true; }
     for (const f of G.foes) if ((isGang(f) || f.kind === 'cop') && f.st !== 'ko' && inFront(f, 10, 380)) { if (f.kind === 'cop') { if (f.st === 'ahead') { copDown(f); hit = true; } } else { impact(f.x - 40, GROUND - 140, 1.5); word('HOME RUN!', f.x, GROUND - 230, '#ffd23a', 1.2); ko(f, 1.6); hit = true; } }
     if (hit) { w.uses--; sfx.ko(); trauma(0.4); } else return true;
   }
@@ -1060,6 +1079,7 @@ const PROPS = {
   'OLD TOWN': ['hydrant', 'bin', 'bags', 'news'],
   'NEON MARKET': ['crates', 'lantern', 'bin', 'sign'],
   'THE DOCKS': ['bollard', 'rope', 'barrel', 'crates'],
+  'SUBWAY': ['bin', 'bags', 'news', 'barrel'],
 };
 function drawProp(kind, x) {
   const y = GROUND - 12; cx.save(); cx.translate(x, y); cx.strokeStyle = '#000'; cx.lineWidth = 3;
@@ -1082,10 +1102,99 @@ function drawNearProps() {
   cx.save(); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = 0.12; const g = cx.createLinearGradient(0, 120, 0, GROUND); g.addColorStop(0, D.haze + '00'); g.addColorStop(1, D.haze); cx.fillStyle = g; cx.fillRect(-300, 120, VW + 600, GROUND - 120); cx.restore();
 }
 
+// ================= Subway: lights out, background train, flare riders, Rail King =================
+const ROUTE = [0, 1, 3, 2]; // Old Town → Neon Market → Subway → The Docks
+const isSubway = () => DISTRICTS[G.district].name === 'SUBWAY';
+const groundBoss = b => b && (b.kind === 'tusk' || b.kind === 'rail');
+function updSubway(dt) {
+  if (!isSubway()) { G.dark = 0; G.btrain = null; return; }
+  G.darkCD -= dt;
+  if (G.dark > 0) G.dark -= dt;
+  else if (G.darkCD <= 0) { G.dark = 3.6; G.darkCD = rnd(11, 16); prompt('lights', 'LIGHTS OUT: trust the rings'); sfx.thunder(); }
+  G.trainT -= dt;
+  if (G.trainT <= 0 && !G.btrain) { G.btrain = { x: VW + 700 }; G.trainT = rnd(7, 12); sfx.whoosh(); trauma(0.1); }
+  if (G.btrain) { G.btrain.x -= (G.speed + 1200) * dt; if (G.btrain.x < -1200) G.btrain = null; }
+}
+function drawSubwayBack() {
+  if (!isSubway() || !G.btrain || !IMG.train.width) return;
+  cx.save(); cx.globalAlpha = 0.92; drawImg(IMG.train, G.btrain.x, GROUND - 50, 860); cx.restore();
+  for (let i = 0; i < 3; i++) P({ k: 'spark', x: G.btrain.x + rnd(-300, 300), y: GROUND - 60, vx: rnd(-300, 100), vy: rnd(-200, -40), life: 0.3, c: '#ffd23a', g: 900 });
+}
+function darkness() {
+  if (!isSubway()) return 0;
+  if (G.dark > 0) return Math.min(1, (3.6 - G.dark) * 5, G.dark * 3) * 0.9;
+  if (G.darkCD < 0.7) return Math.random() < 0.5 ? 0.45 : 0; // flicker warning
+  return 0;
+}
+function drawDark() {
+  const a = darkness(); if (a <= 0) return;
+  cx.fillStyle = `rgba(2,3,8,${a})`; cx.fillRect(-300, -800, VW + 600, GROUND + 1100);
+}
+function drawFlareProj(f) {
+  if (!(f.st === 'throw' && f.tele > 0)) return;
+  const p = 1 - f.tele / f.teleMax, sx = f.x + 60, sy = GROUND - 250, x = lerp(sx, f.target, p), y = lerp(sy, GROUND - 20, p) - Math.sin(Math.PI * p) * 200;
+  cx.save(); cx.globalCompositeOperation = 'lighter'; glow(x, y, 46, TOON ? '#ff2d8a' : '#ff8a1f', 0.95); cx.restore();
+  cx.save(); cx.translate(x, y); cx.rotate(p * 14); cx.fillStyle = TOON ? '#ff2d8a' : '#d8401c'; cx.strokeStyle = '#000'; cx.lineWidth = 2; rr(-5, -16, 10, 32, 3); cx.fill(); cx.stroke(); cx.restore();
+  cx.save(); cx.strokeStyle = '#ff3b3b'; cx.globalAlpha = 0.7; cx.lineWidth = 3; cx.beginPath(); cx.ellipse(f.target, GROUND + 2, 120, 14, 0, 0, 6.283); cx.stroke(); cx.restore();
+  ring(f.target, GROUND - 80, f);
+}
+function updFlare(f, dt) {
+  const h = G.hero, target = h.x + 270;
+  if (f.st === 'in') { f.x += (target - f.x) * Math.min(1, dt * 3.4); if (Math.abs(target - f.x) < 14) { f.st = 'ride'; f.t = 0; } }
+  else if (f.st === 'ride') { f.x = target + Math.sin(f.t * 3) * 12; if (f.t > (f.throws ? 1.0 : 0.6)) { f.st = 'throw'; f.t = 0; f.target = h.x; startTele(f, 'jump', Math.max(0.85, 1.15 - G.level * 0.05)); prompt('flare', 'FLARE INCOMING: JUMP ▲ or PUNCH him first'); } }
+  else if (f.st === 'throw') { f.x = target; f.target += (h.x - f.target) * Math.min(1, dt * 1.6); if (f.tele <= 0) {
+      for (let i = 0; i < 16; i++) P({ k: 'flame', x: f.target + rnd(-80, 80), y: GROUND - rnd(5, 50), vx: rnd(-160, 60), vy: rnd(-240, -60), r: rnd(9, 18), life: rnd(0.3, 0.6), g: -80 });
+      sfx.boom(); trauma(0.2); if (h.y < 45 && Math.abs(h.x - f.target) < 130) hurt('flare'); else dodged(f.perfect);
+      f.throws = (f.throws || 0) + 1; f.t = 0; f.st = f.throws >= 2 ? 'out' : 'ride'; } }
+  else if (f.st === 'stagger') { f.x += 150 * dt; if (f.t > 0.42) { f.st = 'ride'; f.t = 0; } }
+  else if (f.st === 'out') { f.x += 480 * dt; if (f.x > VW + 300) f.gone = true; }
+}
+function updRail(b, dt) {
+  const h = G.hero, low = b.hp < b.max / 2, behind = h.x - 320, ahead = h.x + 250;
+  const mv = (tx, k) => { b.x += (tx - b.x) * Math.min(1, dt * k * 1.35); return Math.abs(tx - b.x) < 14; };
+  switch (b.st) {
+    case 'intro': if (mv(behind, 1.6) && b.t > 1.4 && !(G.cineT > 0)) { b.st = 'charge0'; b.t = 0; prompt('rail', 'RAIL KING: jump his plough, duck his pipe, hit him when he stalls'); } break;
+    case 'charge0': mv(behind - 30, 3); if (b.t > 0.4) { b.st = 'charge'; b.t = 0; startTele(b, 'jump', low ? 0.9 : 1.1); } break;
+    case 'charge': b.x = behind - 30 - Math.sin(b.t * 40) * 4; if (b.tele <= 0) { b.st = 'ram'; b.t = 0; b.res = false; sfx.whoosh(); trauma(0.25); } break;
+    case 'ram': b.x += 2100 * dt; if (!b.res && b.x > h.x - 150) { b.res = true; if (h.y > 85) dodged(b.perfect); else hurt('plough'); }
+      if (b.x > ahead) { b.x = ahead; b.st = 'swing0'; b.t = 0; b.swings = 0; } break;
+    case 'swing0': mv(ahead, 3); if (b.t > 0.35) { b.st = 'swing'; b.t = 0; startTele(b, 'duck', low ? 0.85 : 1.0); } break;
+    case 'swing': mv(ahead, 3); if (b.tele <= 0) { sfx.whoosh(); b.whip = 0.2; if (ducking() && h.y < 30) dodged(b.perfect); else hurt('pipe'); b.swings++; b.t = 0; b.st = b.swings < (low ? 3 : 2) ? 'swing0' : 'open'; if (b.st === 'open') { b.openT = 0; word('HE STALLED!', ahead, GROUND - 280, '#8cff3a', 0.9); smoke(ahead, GROUND - 60, 10, '#555'); } } break;
+    case 'open': mv(ahead + Math.sin(b.t * 4) * 8, 2.5); b.openT += dt; if (b.openT > 3.0) { b.st = 'back'; b.t = 0; } break;
+    case 'stagger': b.x += 120 * dt; if (b.t > 0.35) { b.st = 'open'; b.t = 0; } break;
+    case 'back': if (mv(behind, 1.8)) { b.st = 'charge0'; b.t = 0; } break;
+    case 'dead': b.vy -= 2700 * dt; b.yo += b.vy * dt; b.rot += b.rv * dt; b.x -= G.speed * 0.6 * dt; if (b.yo < 0 && b.vy < 0) { b.yo = 0; b.vy = -b.vy * 0.4; b.rv *= 0.5; sparks(b.x, GROUND - 6, 20, 520, -2.9); if (Math.abs(b.vy) < 150) b.vy = 0; } if (b.x < -600) G.boss = null; break;
+  }
+  if (b.whip > 0) b.whip -= dt;
+}
+function drawRail(b) {
+  const h = G.hero, T = G.t, im = IMG.railking; if (!im.width) return;
+  const rot = (b.rot || 0) + (b.st === 'stagger' ? Math.sin(b.t * 40) * 0.1 : Math.sin(T * 9) * 0.015) + (b.st === 'charge' ? -0.04 : 0);
+  if (b.st !== 'dead') { cx.save(); cx.globalCompositeOperation = 'lighter'; glow(b.x + 130, GROUND - 90, 120, '#fff2b0', 0.45); cx.restore(); }
+  drawImg(im, b.x + (b.kb || 0), GROUND + 4 - (b.yo || 0) - Math.abs(Math.sin(T * 14)) * 2, 320, rot, 1, b.flashT > 0 ? WHITE.railking : null);
+  if (b.st === 'open' || b.st === 'stagger') pill(b.x, GROUND - 270, IN.device === 'kb' ? 'J · PUNCH' : 'B · PUNCH', '#8cff3a', 19);
+  if (b.st === 'charge' && b.tele > 0) { ring(h.x - 80, GROUND - 90, b); cx.save(); cx.strokeStyle = '#ff3b3b'; cx.globalAlpha = 0.6; cx.lineWidth = 4; cx.setLineDash([16, 10]); cx.lineDashOffset = -T * 160; cx.beginPath(); cx.moveTo(b.x + 160, GROUND - 30); cx.lineTo(h.x + 120, GROUND - 30); cx.stroke(); cx.restore(); }
+  if (b.st === 'swing' && b.tele > 0) ring(b.x - 40, GROUND - 200, b);
+  if (b.whip > 0) { const a = b.whip / 0.2; cx.save(); cx.strokeStyle = `rgba(230,230,240,${a})`; cx.lineWidth = 9; cx.beginPath(); cx.arc(b.x - 30, GROUND - 230, 170, Math.PI * 0.85, Math.PI * 1.35); cx.stroke(); cx.restore(); }
+  if (b.blind > 0 && b.st !== 'dead') { cx.fillStyle = '#22e0ffcc'; cx.beginPath(); cx.ellipse(b.x + 40, GROUND - 260, 40, 22, 0.2, 0, 6.283); cx.fill(); }
+}
+// ================= variety director: openers, no-repeats, adaptive pace =================
+const OPENERS = {
+  ratpack: [[1.2, 'rat'], [2.6, 'rat']],
+  ambush: [[1.5, 'boar']],
+  traffic: [[1.0, 'ramp'], [2.2, 'taxi']],
+  tagrun: [[0.8, 'tag'], [1.0, 'can'], [4.0, 'rat']],
+  hot: [[0.5, 'heat'], [3.5, 'rat']],
+};
+function pickOpener() { const k = Object.keys(OPENERS); return k[Math.floor(SR() * k.length)]; }
+const THREATS = ['rat', 'boar', 'taxi', 'stall', 'hook', 'flare', 'block'];
+function repeatBlocked(k) { if (!THREATS.includes(k)) return false; const r = G.recent; return r.length >= 2 && r[r.length - 1] === k && r[r.length - 2] === k; }
+
 // ================= update (fixed step) =================
 function update(dt) {
   const h = G.hero;
-  G.t += dt; if (!G.boss) G.levelT += dt; if (G.calmT > 0) G.calmT -= dt;
+  G.t += dt; if (!G.boss) G.levelT += dt; if (G.calmT > 0) G.calmT -= dt; G.cleanT += dt;
+  while (G.script.length && G.t >= G.script[0][0]) { const ev = G.script.shift(); spawn(ev[1]); if (!G.script.length) G.spawnT = 1.6; }
   if (G.levelT > 32) { G.levelT = 0; G.level++; if (G.level >= 3 && G.level % 2 === 1) startBoss(); else { banner('LEVEL ' + G.level, '#ff8a3a', 'faster. meaner.'); sfx.warn(); } }
   if (mode === 'daily' && !G.goalDone && DAILY.ok(G)) { G.goalDone = true; banner('GOAL DONE', '#8cff3a', DAILY.text); addScore(3000); sfx.perfect(); }
   // speed
@@ -1108,6 +1217,8 @@ function update(dt) {
   if (IN.duckEdge) { IN.duckEdge = false; if (grounded()) { h.duckHold = 0.3; checkPerfect('duck'); } else h.slam = true; }
   if (h.duckHold > 0) h.duckHold -= dt;
   if (IN.jumpBuf > 0) { if (tryJump()) IN.jumpBuf = 0; else IN.jumpBuf -= dt; }
+  if (G.whiffT > 0) { G.whiffT -= dt; IN.punchBuf = 0; }
+  if (G.whiffClear > 0) { G.whiffClear -= dt; if (G.whiffClear <= 0) G.whiffs = 0; }
   if (IN.punchBuf > 0) { IN.punchBuf = 0; if (h.y > 50) { if (G.weapon && G.weapon.type === 'bomb') useWeapon(); else airTrick(); } else if (h.punchT < 0) { if (!(G.weapon && useWeapon())) doPunch(); } }
   if (IN.nitroQ) { IN.nitroQ = false; if (G.nitro >= 100) apeRage(); }
 
@@ -1145,7 +1256,7 @@ function update(dt) {
   if (h.y < 2 && Math.random() < 0.4) P({ k: 'smoke', x: h.x - 100, y: GROUND - 40, vx: rnd(-220, -100), vy: rnd(-40, -5), r: 4, grow: 40, life: 0.5, c: '#8a7fa0' });
   if (h.y < 2 && Math.random() < 0.7) P({ k: 'drop', x: h.x - 85 + rnd(-10, 10), y: GROUND - 4, vx: rnd(-440, -200), vy: rnd(-280, -80), life: 0.4, c: '#9fc3ff', g: 1400 });
   // lightning
-  G.lightT -= dt; if (G.lightT <= 0) { G.lightT = rnd(14, 26); G.light = 0.6; setTimeout(() => sfx.thunder(), 250); }
+  G.lightT -= dt; if (G.lightT <= 0 && isSubway()) G.lightT = 5; else if (G.lightT <= 0) { G.lightT = rnd(14, 26); G.light = 0.6; setTimeout(() => sfx.thunder(), 250); }
 
   // spray
   const spraying = IN.spray && G.cans > 0; h.spraying = spraying; G.tagNear = G.tags.find(tg => !tg.done && tagInRange(tg));
@@ -1159,7 +1270,7 @@ function update(dt) {
       if (f.kind === 'swat' && f.st !== 'ko' && f.st !== 'out' && inFront(f, 20, 480)) { f.blind += dt; if (f.blind > 0.9) { paint(f.x, GROUND - 120, 30); copDown(f); } }
       if (f.kind === 'cop' && f.st === 'ahead' && inFront(f, 20, 420)) { f.blind += dt; if (f.blind > 0.45) { paint(f.x + 60, GROUND - 120, 30); copDown(f); } }
     }
-    const bs = G.boss; if (bossLive()) { if (bs.kind === 'tusk' && inFront(bs, 20, 370)) { bs.blind += dt; if (bs.blind > 0.6) { bs.blind = 0; paint(bs.x - 30, GROUND - 170, 26); bossHit(1, 'BLINDED!'); } } if (bs.kind === 'chopper' && bs.low && h.y > 90 && Math.abs(bs.x - h.x) < 300) { bs.blind += dt; if (bs.blind > 0.45) { bs.blind = 0; paint(bs.x, bs.y, 26); bossHit(1, 'SKY TAG!'); } } }
+    const bs = G.boss; if (bossLive()) { if (groundBoss(bs) && inFront(bs, 20, 370)) { bs.blind += dt; if (bs.blind > 0.6) { bs.blind = 0; paint(bs.x - 30, GROUND - 170, 26); bossHit(1, 'BLINDED!'); } } if (bs.kind === 'chopper' && bs.low && h.y > 90 && Math.abs(bs.x - h.x) < 300) { bs.blind += dt; if (bs.blind > 0.45) { bs.blind = 0; paint(bs.x, bs.y, 26); bossHit(1, 'SKY TAG!'); } } }
     for (const tg of G.tags) if (!tg.done && tagInRange(tg)) {
       const tx = tg.x + tg.w / 2, ty = 310; for (let i = 0; i < 3; i++) { const sx = h.x + 70, sy = GROUND - 160 - h.y, d = Math.hypot(tx - sx, ty - sy) || 1, sp = rnd(900, 1200); P({ k: 'blob', x: sx, y: sy, vx: (tx - sx) / d * sp + rnd(-60, 60), vy: (ty - sy) / d * sp + rnd(-60, 60), r: rnd(3, 6), life: Math.min(0.5, d / sp), c: [META.tag.fill, META.tag.line, '#ffffff'][i], g: 0 }); }
       if (Math.random() < 0.4) P({ k: 'blob', x: tx + rnd(-tg.w / 2, -tg.w / 2 + tg.w * tg.p), y: ty + rnd(-50, 50), vx: 0, vy: rnd(20, 60), r: rnd(3, 6), life: 0.8, c: META.tag.fill, g: 0 });
@@ -1179,7 +1290,7 @@ function update(dt) {
     if (!G.boss && G.wanted >= 4 && cnt('swat') === 0 && G.swatT <= 0) { G.swatT = rnd(12, 18); G.foes.push({ kind: 'swat', x: -520, st: 'in', t: 0, tele: 0, blind: 0, hp: 2 }); banner('SWAT', '#3b7bff', '4 stars: spike strips'); }
     if (!G.boss && G.wanted >= 4.8 && cnt('heli') === 0 && G.heliT <= 0) { G.heliT = 20; G.foes.push({ kind: 'heli', x: VW + 300, y: -200, st: 'in', t: 0, tele: 0, blind: 0 }); banner('AIR SUPPORT', '#ff3b3b', '5 stars: hide in a tunnel'); }
     G.swatT = (G.swatT || 0) - dt; G.heliT = (G.heliT || 0) - dt; }
-  updSpots(dt); updBombs(dt);
+  updSpots(dt); updBombs(dt); updSubway(dt);
   // pickups move
   for (const c of G.cans_) { c.x -= G.speed * dt; if (G.magnetT > 0 && c.x < VW && c.x > h.x - 50) { c.x += (h.x + 40 - c.x) * dt * 5; c.y += (h.y - c.y) * dt * 5; } if (!c.got && Math.abs(c.x - (h.x + 40)) < 75 && Math.abs(c.y - h.y) < 85) { c.got = true; G.cans = Math.min(9, G.cans + 2); word('+PAINT', c.x, GROUND - 210 - c.y, '#22e0ff', 0.8); sfx.pickup(); paint(c.x, GROUND - 40 - c.y, 12, 200); } }
   G.cans_ = G.cans_.filter(c => c.x > -80 && !c.got);
@@ -1201,7 +1312,7 @@ function update(dt) {
 }
 
 function updFoe(f, dt) {
-  const h = G.hero; f.t += dt; if (f.flashT > 0) f.flashT -= dt;
+  const h = G.hero; f.t += dt; if (f.flashT > 0) f.flashT -= dt; if (f.guardT > 0) f.guardT -= dt;
   if (f.kb) f.kb *= Math.exp(-9 * dt); if (f.sq) f.sq += (1 - f.sq) * Math.min(1, dt * 9.94); if (f.recoil) f.recoil *= Math.exp(-10 * dt); if (f.whip > 0) f.whip -= dt;
   if (f.st === 'ko') {
     f.vy -= 2700 * dt; f.y += f.vy * dt; f.rot += f.rv * dt; f.kx = Math.max(0, f.kx - 520 * dt); f.x += (f.kx - G.speed) * dt;
@@ -1218,20 +1329,22 @@ function updFoe(f, dt) {
   if (f.tele > 0) f.tele -= dt;
   const L = G.level;
 
+  if (f.kind === 'flare') { updFlare(f, dt); return; }
   if (f.kind === 'rat') {
     const target = h.x + f.off;
     if (f.st === 'in') { f.x += (target - f.x) * Math.min(1, dt * 3.78); if (Math.abs(target - f.x) < 12) { f.st = 'ride'; f.t = 0; } }
-    else if (f.st === 'ride') { f.x = target + Math.sin(f.t * 3) * 10; if (f.t > (f.attacks ? 0.8 : 0.45) + (f.off > 300 ? 0.7 : 0)) { f.st = 'wind'; f.t = 0; startTele(f, 'duck', Math.max(0.8, 1.1 - L * 0.06)); prompt('rat', 'CHAIN INCOMING: DUCK ▼ or PUNCH first'); } }
+    else if (f.st === 'ride') { f.x = target + Math.sin(f.t * 3) * 10; if (f.t > (f.attacks ? 0.8 : 0.45) + (f.off > 300 ? 0.7 : 0)) { f.st = 'wind'; f.t = 0; f.low = (G.t > 25 || G.level > 1) && SR() < 0.35; startTele(f, f.low ? 'jump' : 'duck', Math.max(0.8, 1.1 - L * 0.06)); if (f.low) prompt('ratlow', 'LOW CHAIN: JUMP ▲'); else prompt('rat', 'CHAIN INCOMING: DUCK ▼ or PUNCH first'); } }
     else if (f.st === 'wind') { const p = 1 - f.tele / f.teleMax; f.x = target + 40 * p * p; if (f.tele <= 0) { f.st = 'swing'; f.t = 0; sfx.whoosh(); f.whip = 0.18; } }
-    else if (f.st === 'swing') { if (f.t > 0.04 && !f.res) { f.res = true; if (ducking() || airborne()) dodged(f.perfect && ducking()); else hurt('chain'); } if (f.t > 0.32) { f.res = false; f.attacks++; f.st = f.attacks >= 3 ? 'out' : 'ride'; f.t = 0; } }
+    else if (f.st === 'swing') { if (f.t > 0.04 && !f.res) { f.res = true; const ok = f.low ? h.y > 45 : (ducking() && h.y < 30); if (ok) dodged(f.perfect); else hurt('chain'); } if (f.t > 0.32) { f.res = false; f.attacks++; f.st = f.attacks >= 3 ? 'out' : 'ride'; f.t = 0; } }
     else if (f.st === 'stagger') { f.x += 150 * dt; if (f.t > 0.42) { f.st = 'ride'; f.t = 0; } }
     else if (f.st === 'out') { f.x += 480 * dt; if (f.x > VW + 300) f.gone = true; }
   }
   if (f.kind === 'boar') {
     const back = h.x - 270, front = h.x + 260;
     if (f.st === 'in') { f.x += (back - f.x) * Math.min(1, dt * 3.24); if (Math.abs(back - f.x) < 12) { f.st = 'aim0'; f.t = 0; } }
-    else if (f.st === 'aim0') { f.x = back; if (f.t > 0.3) { f.high = Math.random() < 0.5; f.st = 'aim'; f.t = 0; startTele(f, f.high ? 'duck' : 'jump', Math.max(0.9, 1.2 - L * 0.06)); prompt(f.high ? 'boarH' : 'boarL', f.high ? 'HIGH LASER: DUCK ▼' : 'LOW LASER: JUMP ▲'); } }
-    else if (f.st === 'aim') { f.x = back; if (f.tele <= 0) {
+    else if (f.st === 'aim0') { f.x = back; if (f.t > 0.3) { f.high = Math.random() < 0.5; f.feint = G.level >= 2 && SR() < 0.28; f.flipped = false; f.st = 'aim'; f.t = 0; startTele(f, f.high ? 'duck' : 'jump', Math.max(0.9, 1.2 - L * 0.06)); prompt(f.high ? 'boarH' : 'boarL', f.high ? 'HIGH LASER: DUCK ▼' : 'LOW LASER: JUMP ▲'); } }
+    else if (f.st === 'aim') { if (f.feint && !f.flipped && f.tele < f.teleMax * 0.5) { f.flipped = true; f.high = !f.high; f.need = f.high ? 'duck' : 'jump'; f.tele = f.teleMax = Math.max(0.75, f.tele + 0.35); f.perfect = false; sfx.warn(); word('FEINT!', f.x, GROUND - 240, '#ff3b3b', 0.9); prompt('feint', 'FEINT: watch the aim switch!'); }
+      f.x = back; if (f.tele <= 0) {
       f.recoil = 1; sfx.gun(); P({ k: 'beam', x: f.x + 100, y: f.high ? GROUND - 140 : GROUND - 25, vx: 0, vy: 0, life: 0.14 }); sparks(f.x + 110, GROUND - 128, 10, 520, 0); trauma(0.15);
       const ok = f.high ? (ducking() && h.y < 30) : airborne(); if (ok) dodged(f.perfect); else hurt('gun');
       f.attacks++; f.st = f.attacks >= 2 ? 'pass' : 'aim0'; f.t = 0; } }
@@ -1428,6 +1541,7 @@ function draw(rdt) {
     cx.restore();
   }
   // wet road
+  drawSubwayBack();
   drawNearProps();
   drawSpotsBack();
   cx.fillStyle = roadGrad; cx.fillRect(-300, GROUND - 12, VW + 600, 300);
@@ -1439,6 +1553,7 @@ function draw(rdt) {
   { const cw = 70, co = G.dist % (cw * 2); for (let x = -300 - co; x < VW + 300; x += cw * 2) { cx.fillStyle = '#d83a3a'; cx.fillRect(x, GROUND - 14, cw, 8); cx.fillStyle = '#e8e2ee'; cx.fillRect(x + cw, GROUND - 14, cw, 8); } }
   cx.fillStyle = '#ffd23a'; const dash = 180, off = G.dist % dash; for (let x = -300 - off; x < VW + 300; x += dash) cx.fillRect(x, GROUND + 40, 95, 8);
   cx.fillStyle = 'rgba(255,255,255,0.08)'; for (let i = 0; i < 14; i++) { const ly = GROUND + 12 + (i * 37) % 120, len = 60 + (i % 4) * 50, xo = ((G.dist * (1.2 + (i % 3) * 0.15) + i * 173) % (VW + 600)); cx.fillRect(VW + 300 - xo, ly, len, 2); }
+  drawDark();
   // ramps
   for (const r of G.ramps) {
     cx.fillStyle = '#3b2a1c'; cx.strokeStyle = '#000'; cx.lineWidth = 4; cx.beginPath(); cx.moveTo(r.x, GROUND); cx.lineTo(r.x + r.w, GROUND - r.h); cx.lineTo(r.x + r.w, GROUND); cx.closePath(); cx.fill(); cx.stroke();
@@ -1456,7 +1571,8 @@ function draw(rdt) {
     drawFoe(f, false);
     if (f.st === 'open') pill(f.x, GROUND - 230, 'PUNCH', '#8cff3a', 18);
     if (f.kind === 'cop' && f.st === 'ahead') pill(f.x + 60, GROUND - 170, 'HOLD X · SPRAY', '#22e0ff', 18);
-    if (f.tele > 0 && f.kind === 'rat') ring(f.x - 20, GROUND - 175, f);
+    if (f.tele > 0 && f.kind === 'rat') ring(f.x - 20, GROUND - (f.low ? 60 : 175), f);
+    if (f.kind === 'flare') drawFlareProj(f);
     if (f.tele > 0 && f.kind === 'cop') { ring(f.x + 60, GROUND - 150, f); cx.save(); cx.globalCompositeOperation = 'lighter'; glow(f.x + 165, GROUND - 60, 120 + Math.sin(T * 40) * 20, '#fff6d0', 0.8); cx.restore(); }
     if (f.tele > 0 && f.kind === 'boar') {
       const gx = f.x + 100, gy = GROUND - 128, tyy = f.high ? GROUND - 140 - h.y : GROUND - 25, ex = VW + 300;
@@ -1466,7 +1582,7 @@ function draw(rdt) {
       ring(f.x, GROUND - 170, f);
     }
   }
-  if (G.boss && G.boss.kind === 'tusk') drawBoss(G.boss);
+  if (G.boss && groundBoss(G.boss)) drawBoss(G.boss);
   // hero
   cx.fillStyle = '#000a'; cx.beginPath(); cx.ellipse(h.x, GROUND + 4, Math.max(30, 100 - h.y * 0.35), 12, 0, 0, 6.2832); cx.fill();
   if (G.nitroT > 0) { cx.save(); cx.globalCompositeOperation = 'lighter'; glow(h.x, GROUND - 90 - h.y, 170, '#ff2d8a', 0.45); cx.restore(); }
@@ -1626,11 +1742,11 @@ function start(daily) {
   if (daily === true) mode = 'daily'; else if (daily === false) mode = 'normal';
   SR = mode === 'daily' ? seeded(daySeed) : Math.random;
   try { document.fonts && document.fonts.load('40px "' + META.tag.font + '"'); } catch (e) {}
-  reset(); applyUpgrades(); G.running = true; intensity = 1; acc = 0; $('clipBox').classList.add('hidden'); recStop(false); recStart();
+  reset(); applyUpgrades(); G.opener = pickOpener(); G.script = OPENERS[G.opener].map(e => e.slice()); G.spawnT = 99; G.running = true; intensity = 1; acc = 0; $('clipBox').classList.add('hidden'); recStop(false); recStart();
   titleEl.classList.add('hidden'); overEl.classList.add('hidden'); pauseEl.classList.add('hidden');
   banner(mode === 'daily' ? 'DAILY RUN' : 'RIDE', '#8cff3a', mode === 'daily' ? DAILY.text : 'tag the city'); showControls();
   runNo++; perf.n = 0; perf.ms = 0; perf.sent = false; pingT = 0;
-  const u = META.up; GA.track('ga_run_start', { cartoon: TOON, mode, run_in_session: runNo, ref: GA.ref(), upgrade_levels: u.engine + u.armor + u.tank + u.rage, custom_tag: META.tag.text !== 'GREENAPE', input: IN.device, orientation: innerWidth > innerHeight ? 'landscape' : 'portrait' });
+  const u = META.up; GA.track('ga_run_start', { cartoon: TOON, mode, opener: G.opener, run_in_session: runNo, ref: GA.ref(), upgrade_levels: u.engine + u.armor + u.tank + u.rage, custom_tag: META.tag.text !== 'GREENAPE', input: IN.device, orientation: innerWidth > innerHeight ? 'landscape' : 'portrait' });
 }
 let runNo = 0, pingT = 0; const perf = { n: 0, ms: 0, sent: false };
 function runSummary(ended) {

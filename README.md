@@ -32,7 +32,10 @@ then visit http://localhost:8000. (Opening the file directly may block the image
 - Telegraphed attacks: a ring and button prompt show what is coming; act late for a PERFECT.
 - Gangs: Chain Rat, Shotgun Boar, and the boss Big Tusk.
 - Police by wanted level: cruisers, roadblocks, SWAT spike strips, a patrol helicopter, and the boss Air Unit 9. Hide in tunnels or use a respray shop to lose your stars.
-- Districts: Old Town, Neon Market and The Docks, each with its own hazard, enemy mix and music key.
+- Districts: Old Town, Neon Market, Subway and The Docks, each with its own hazard, enemy mix, music key and boss.
+- Subway: lights go out every few seconds (trust the warning rings), trains roar past behind you, flare riders throw flares you have to jump, and the Rail King boss rams with a plough and swings a pipe.
+- Smart combat: button mashing gets punished. Missed punches leave you open, rats block spam, punching during a wind-up counters for double damage, chains come high (duck) or low (jump), and boars can feint.
+- Every run opens differently (rat pack, ambush, traffic, tag run or hot start), and the game avoids repeating the same threat three times in a row.
 - Stunts, weapons (bat, paint bombs), Ape Rage, power-ups.
 - Tag designer: your own tag appears on every wall you spray.
 - Garage: spend REP earned each run on upgrades.
