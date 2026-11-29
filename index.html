@@ -148,7 +148,7 @@ button{font:inherit;color:inherit}
       <div><b>Stunts</b>Ramps launch you. In the air: A = backflip, B = superman, hold X = sky tag. Chain them, land clean. ↑ on the ground = wheelie.</div>
       <div><b>Story mode</b>Banana Republic, chapter 1: seven missions across the city, told over pirate radio. Each mission has its own goals, like spraying stencils (peace sign, ape face, no-peel banana, fist), losing the cops or beating a boss.</div>
       <div><b>Secrets</b>There are hidden Easter eggs. <span id="eggCount"></span></div>
-      <div><b>Districts + bosses</b>Old Town (Big Tusk) → Neon Market (Air Unit 9) → Rooftops (Big Dozer: jump his ram, read his throws, punch when he overheats) → Subway (Rail King) → The Docks. Beat a boss to unlock the next district. Rooftops: jump the gaps and AC units; the Roof Raccoon strings tripwires (high = duck, low = jump).</div>
+      <div><b>Districts + bosses</b>Old Town (Big Tusk) → Neon Market (Air Unit 9) → Rooftops (Big Dozer: jump his ram, read his throws, punch when he overheats) → Subway (Rail King) → The Docks. Beat a boss to unlock the next district. Rooftops: jump the gaps and AC units; the Roof Raccoon rides behind you and fires his harpoon gun (high = duck, low = jump), then pulls alongside: punch him.</div>
       <div><b>Cartoon mode</b>Kid-friendly option: guns become toy paint blasters, molotovs become paint balloons, fire becomes confetti. Same game. Share with ?cartoon=1 to open in this mode.</div>
       <div><b>Power-ups</b>Shield, Boombox (bass drop wipes the screen), Magnet, Hype ×2.</div>
       <div><b>Controls</b>Touch: stick + A B X Y. Keyboard: arrows, Space, J, K, L. Plug in a controller and it just works.</div>
@@ -323,7 +323,7 @@ try {
 // ================= Cartoon mode: kid-friendly swap, same gameplay =================
 let TOON = false;
 try { const q = new URLSearchParams(location.search).get('cartoon'); if (q === '1' || q === '0') lsSet('ga_toon', q); TOON = lsGet('ga_toon') === '1'; } catch (e) {}
-const TT = [['MOLOTOV', 'PAINT BALLOON'], ['HIGH LASER', 'HIGH PAINT SHOT'], ['LOW LASER', 'LOW PAINT SHOT'], ['SNIPER', 'PAINT SHOT'], ['STRAFE RUN', 'PAINT RUN'], ['BLAM!', 'SPLAT!'], ['TORCHED!', 'SPLATTED!'], ['SCORCHED!', 'SPLATTED!'], ['FLARE INCOMING', 'PAINT FLARE'], ['SNIPED!', 'PAINTED!'], ['STRAFED!', 'SPLASHED!'], ['BUSTED UP!', 'SPLAT ATTACK!'], ['COP DOWN!', 'COP SPLATTED!'], ['SMASHED!', 'BONK!'], ['SMASH!', 'BONK!'], ['HOME RUN!', 'BOINK!'], ['RAMMED!', 'BUMPED!'], ['WIPEOUT!', 'OOPS!'], ['BAT ×', 'FOAM BAT ×']];
+const TT = [['HARPOON HIGH', 'DART HIGH'], ['HARPOON LOW', 'DART LOW'], ['HARPOONED!', 'DARTED!'], ['MOLOTOV', 'PAINT BALLOON'], ['HIGH LASER', 'HIGH PAINT SHOT'], ['LOW LASER', 'LOW PAINT SHOT'], ['SNIPER', 'PAINT SHOT'], ['STRAFE RUN', 'PAINT RUN'], ['BLAM!', 'SPLAT!'], ['TORCHED!', 'SPLATTED!'], ['SCORCHED!', 'SPLATTED!'], ['FLARE INCOMING', 'PAINT FLARE'], ['SNIPED!', 'PAINTED!'], ['STRAFED!', 'SPLASHED!'], ['BUSTED UP!', 'SPLAT ATTACK!'], ['COP DOWN!', 'COP SPLATTED!'], ['SMASHED!', 'BONK!'], ['SMASH!', 'BONK!'], ['HOME RUN!', 'BOINK!'], ['RAMMED!', 'BUMPED!'], ['WIPEOUT!', 'OOPS!'], ['BAT ×', 'FOAM BAT ×']];
 function tt(s) { if (!TOON || typeof s !== 'string') return s; if (s === 'BAT') return 'FOAM BAT'; for (const [a, b] of TT) if (s.includes(a)) s = s.split(a).join(b); return s; }
 const IMG = {}, WHITE = {}, RED = {};
 const names = ['bg_roof', 'coon', 'dozer', 'acunit', 'train', 'railking', 'flare', 'bg_subway', 'boar_toon', 'tusk_toon', 'hero_ride', 'hero_punch', 'hero_wheelie', 'hero_air', 'hero_spray', 'hero_duck', 'rat', 'boar', 'taxi', 'cop', 'tusk', 'heli', 'swat', 'street', 'bg_market', 'bg_docks'];
@@ -391,7 +391,11 @@ const sfx = new Proxy({
   punch() { const t = AC.currentTime; tone(t, 150, 0.16, 'sine', 0.95, sfxBus, 48); nz(t, 0.1, 'bandpass', 1700, 0.6, sfxBus, 0.8); },
   ko() { const t = AC.currentTime; tone(t, 120, 0.5, 'sine', 1, sfxBus, 30); nz(t, 0.45, 'lowpass', 2500, 0.8); nz(t + 0.04, 0.25, 'highpass', 4500, 0.3); },
   boom() { const t = AC.currentTime; tone(t, 90, 0.9, 'sine', 1, sfxBus, 25); nz(t, 1.1, 'lowpass', 1200, 1); },
-  hurt() { const t = AC.currentTime; nz(t, 0.35, 'lowpass', 900, 1); tone(t, 95, 0.4, 'square', 0.35, sfxBus, 40); },
+  hurt(src) { const t = AC.currentTime;
+    nz(t, 0.07, 'highpass', 2400, 0.9); tone(t, 170, 0.28, 'sine', 1, sfxBus, 45); nz(t + 0.01, 0.3, 'lowpass', 1100, 0.8);
+    if (TOON) { nz(t + 0.02, 0.22, 'bandpass', 700, 0.7, sfxBus, 3); tone(t + 0.02, 520, 0.2, 'sine', 0.35, sfxBus, 160); }
+    else if (['taxi', 'ram', 'plough', 'barrel', 'ac', 'block', 'spike', 'pipe', 'stall', 'gap', 'harpoon'].includes(src)) { tone(t, 620, 0.35, 'triangle', 0.35, sfxBus, 560, null, 18); tone(t, 931, 0.3, 'triangle', 0.22, sfxBus, 840, null, -14); }
+    tone(t + 0.06, 230, 0.2, 'sawtooth', 0.28, sfxBus, 110); tone(t + 0.06, 460, 0.16, 'square', 0.08, sfxBus, 200); },
   jump() { const t = AC.currentTime; tone(t, 240, 0.22, 'sawtooth', 0.22, sfxBus, 560); nz(t, 0.12, 'bandpass', 600, 0.25); },
   land(v) { const t = AC.currentTime; tone(t, 85, 0.25, 'sine', Math.min(1, v), sfxBus, 35); nz(t, 0.18, 'lowpass', 700, Math.min(0.8, v)); },
   warn() { const t = AC.currentTime; tone(t, 1250, 0.07, 'square', 0.22); tone(t + 0.12, 1250, 0.07, 'square', 0.22); },
@@ -523,8 +527,8 @@ function hurt(src) {
   const h = G.hero; if (h.inv > 0 || G.nitroT > 0 || G.cineT > 0 || PANEL.t >= 0) return false;
   if (G.shield > 0) { G.shieldLeft = (G.shieldLeft || G.shieldHits) - 1; if (G.shieldLeft <= 0) { G.shield = 0; G.shieldLeft = 0; } h.inv = 0.8; word('BLOCKED!', h.x, GROUND - 230 - h.y, '#22e0ff', 1); shock(h.x, GROUND - 100 - h.y, '#22e0ff'); sfx.punch(); trauma(0.3); return false; }
   GA.track('ga_hit', { src, level: G.level, district: DISTRICTS[G.district].name, hp_left: G.hp - 1, wanted: Math.floor(G.wanted), t: Math.round(G.t) });
-  G.cleanT = 0; G.hp--; h.inv = 1.4; h.hurtT = 0.25; h.vx -= 900; h.susV += 300; impact(h.x + 20, GROUND - 120 - h.y, 1.2); trauma(0.7); G.combo = 1; G.comboT = 0; G.flash = 0.25; sfx.hurt(); buzz(160); hitstop(0.08);
-  const label = { gap: 'FELL!', ac: 'BONK!', wire: 'TRIPPED!', ram: 'RAMMED!', barrel: 'BARRELED!', flare: 'SCORCHED!', plough: 'PLOUGHED!', pipe: 'BONKED!', hook: 'CLOTHESLINED!', stall: 'SMOOTHIE!', spike: 'FLAT TYRE!', molly: 'TORCHED!', snipe: 'SNIPED!', strafe: 'STRAFED!', taxi: 'CRUNCH!', gun: 'BLAM!', bail: 'BAILED!', ram: 'RAMMED!', block: 'SMASHED!' }[src] || 'WHAM!';
+  G.cleanT = 0; G.hp--; G.hpPop = 0.6; h.inv = 1.4; h.hurtT = 0.45; h.dizzyT = 1.1; h.hitSrc = src; h.vx -= 900; h.susV += 300; impact(h.x + 20, GROUND - 120 - h.y, 1.2); trauma(0.7); G.combo = 1; G.comboT = 0; G.flash = 0.22; sfx.hurt(src); buzz([60, 40, 120]); hitstop(0.11);
+  const label = { harpoon: 'HARPOONED!', gap: 'FELL!', ac: 'BONK!', wire: 'TRIPPED!', ram: 'RAMMED!', barrel: 'BARRELED!', flare: 'SCORCHED!', plough: 'PLOUGHED!', pipe: 'BONKED!', hook: 'CLOTHESLINED!', stall: 'SMOOTHIE!', spike: 'FLAT TYRE!', molly: 'TORCHED!', snipe: 'SNIPED!', strafe: 'STRAFED!', taxi: 'CRUNCH!', gun: 'BLAM!', bail: 'BAILED!', ram: 'RAMMED!', block: 'SMASHED!' }[src] || 'WHAM!';
   word(label, h.x + 20, GROUND - 210 - h.y, '#ff3b3b', 1.2); sparks(h.x + 30, GROUND - 90 - h.y, 22); debris(h.x, GROUND - 60 - h.y, 6);
   G.lastHit = src; if (G.hp <= 0) gameOver(); return true;
 }
@@ -1277,25 +1281,34 @@ function updGap(f, h) {
   else if (!f.res && f.x < h.x - f.w / 2) { f.res = true; G.stats.gaps++; dodged(f.perfect); }
 }
 function updCoon(f, dt) {
-  const h = G.hero, target = h.x + 270;
-  if (f.st !== 'aim') f.px = null;
-  if (f.st === 'in') { f.x += (target - f.x) * Math.min(1, dt * 3.4); if (Math.abs(target - f.x) < 14) { f.st = 'ride'; f.t = 0; } }
-  else if (f.st === 'ride') { f.x = target + Math.sin(f.t * 3) * 12; if (f.t > (f.throws ? 0.9 : 0.6)) {
-      f.st = 'aim'; f.t = 0; f.hi = SR() < 0.5; f.px = VW + 120; const T = Math.max(0.85, (f.px - h.x - 20) / Math.max(400, G.speed)); f.vx = (f.px - h.x - 20) / T;
-      startTele(f, f.hi ? 'duck' : 'jump', T); sfx.gun(); prompt('coon', f.hi ? 'TRIPWIRE HIGH: DUCK ▼  (low wire = JUMP)' : 'TRIPWIRE LOW: JUMP ▲  (high wire = DUCK)'); } }
-  else if (f.st === 'aim') { f.x = target; f.px -= f.vx * dt; if (f.tele <= 0) {
-      const ok = f.hi ? ducking() && h.y < 30 : h.y > 45; if (ok) dodged(f.perfect); else hurt('wire');
-      sparks(h.x + 20, f.hi ? GROUND - 150 : GROUND - 30, 12, 400, Math.PI); f.px = null; f.throws = (f.throws || 0) + 1; f.t = 0; f.st = f.throws >= 2 ? 'out' : 'ride'; } }
-  else if (f.st === 'stagger') { f.x += 150 * dt; if (f.t > 0.42) { f.st = 'ride'; f.t = 0; } }
+  const h = G.hero, back = Math.max(h.x - 245, 60), front = h.x + 260, L = G.level;
+  if (f.st === 'in') { f.x += (back - f.x) * Math.min(1, dt * 3.2); if (Math.abs(back - f.x) < 12) { f.st = 'aim0'; f.t = 0; } }
+  else if (f.st === 'aim0') { f.x = back + Math.sin(f.t * 3) * 8; if (f.t > (f.throws ? 0.5 : 0.35)) {
+      f.hi = SR() < 0.5; f.fired = false; f.st = 'aim'; f.t = 0; startTele(f, f.hi ? 'duck' : 'jump', Math.max(0.9, 1.15 - L * 0.05)); sfx.warn();
+      prompt(f.hi ? 'coonH' : 'coonL', f.hi ? 'HARPOON HIGH: DUCK ▼' : 'HARPOON LOW: JUMP ▲'); } }
+  else if (f.st === 'aim') { f.x = back;
+    if (!f.fired && f.tele < 0.26) { f.fired = true; f.recoil = 1; sfx.gun(); sfx.whoosh(); sparks(f.x + 120, GROUND - 168, 8, 420, 0); }
+    if (f.tele <= 0) { const ok = f.hi ? ducking() && h.y < 30 : h.y > 45;
+      if (ok) { dodged(f.perfect); sparks(h.x + 80, f.hi ? GROUND - 150 : GROUND - 30, 10, 380, 0); }
+      else if (hurt('harpoon')) { h.vx -= 700; word('REELED IN!', h.x - 40, GROUND - 260 - h.y, '#ff8a3a', 0.85); }
+      f.throws = (f.throws || 0) + 1; f.t = 0; f.st = f.throws >= 2 ? 'pass' : 'aim0'; } }
+  else if (f.st === 'pass') { f.x += (front - f.x) * Math.min(1, dt * 3); if (Math.abs(front - f.x) < 15) { f.st = 'open'; f.t = 0; word('HIT HIM!', front, GROUND - 245, '#8cff3a', 0.85); } }
+  else if (f.st === 'open') { f.x = front + Math.sin(f.t * 4) * 8; if (f.t > 2.6) f.st = 'out'; }
+  else if (f.st === 'stagger') { f.x += 120 * dt; if (f.t > 0.42) { f.st = 'open'; } }
   else if (f.st === 'out') { f.x += 480 * dt; if (f.x > VW + 300) f.gone = true; }
+  if (f.recoil > 0) f.recoil = Math.max(0, f.recoil - dt * 5);
 }
 function drawWire(f) {
-  if (f.st !== 'aim' || f.px == null) return; const T = G.t, hy = f.hi ? GROUND - 150 : GROUND - 28;
-  cx.fillStyle = '#3a3a44'; cx.strokeStyle = '#000'; cx.lineWidth = 3; cx.fillRect(f.px - 6, GROUND - 175, 12, 175); cx.strokeRect(f.px - 6, GROUND - 175, 12, 175);
-  cx.save(); cx.strokeStyle = TOON ? '#ff2d8a' : '#c9b48a'; cx.lineWidth = 4; cx.beginPath(); cx.moveTo(f.x + 105, GROUND - 205); cx.quadraticCurveTo((f.x + f.px) / 2, Math.min(GROUND - 205, hy) + 20 + Math.sin(T * 20) * 4, f.px, hy); cx.stroke();
-  cx.strokeStyle = '#ff3b3b'; cx.globalAlpha = 0.6 + Math.sin(T * 25) * 0.3; cx.lineWidth = 3; cx.setLineDash([12, 8]); cx.lineDashOffset = -T * 120; cx.beginPath(); cx.moveTo(f.px, hy); cx.lineTo(G.hero.x - 60, hy); cx.stroke(); cx.restore();
-  cx.fillStyle = '#ddd'; cx.beginPath(); cx.arc(f.px, hy, 8, 0, 6.283); cx.fill(); cx.stroke();
-  ring(G.hero.x + 20, hy, f);
+  if (f.st !== 'aim') return; const h = G.hero, T = G.t, gx = f.x + 118, gy = GROUND - 168, tx = h.x + 40, ty = f.hi ? GROUND - 150 - Math.min(h.y, 0) : GROUND - 32;
+  if (!f.fired) { cx.save(); cx.strokeStyle = '#ff3b3b'; cx.globalAlpha = 0.75 + Math.sin(T * 30) * 0.25; cx.lineWidth = 4; cx.setLineDash([14, 8]); cx.lineDashOffset = -T * 140; cx.beginPath(); cx.moveTo(gx, gy); cx.lineTo(tx, ty); cx.stroke(); cx.restore();
+    cx.save(); cx.globalCompositeOperation = 'lighter'; glow(tx, ty, 26, '#ff3b3b', 0.9); cx.restore(); }
+  else { const p = clamp(1 - f.tele / 0.26, 0, 1), bx = lerp(gx, tx, p), by = lerp(gy, ty, p), ang = Math.atan2(ty - gy, tx - gx);
+    cx.save(); cx.strokeStyle = TOON ? '#ff7ab8' : '#c9b48a'; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(gx, gy); cx.quadraticCurveTo((gx + bx) / 2, Math.max(gy, by) + 14, bx, by); cx.stroke();
+    cx.translate(bx, by); cx.rotate(ang); cx.fillStyle = '#2a2a30'; cx.fillRect(-34, -3, 34, 6); cx.fillStyle = TOON ? '#ff2d8a' : '#d8d8e0'; cx.strokeStyle = '#000'; cx.lineWidth = 2;
+    if (TOON) { cx.beginPath(); cx.arc(6, 0, 9, -1.6, 1.6); cx.fill(); cx.stroke(); }
+    else { cx.beginPath(); cx.moveTo(16, 0); cx.lineTo(0, -9); cx.lineTo(4, 0); cx.lineTo(0, 9); cx.closePath(); cx.fill(); cx.stroke(); cx.beginPath(); cx.moveTo(2, -6); cx.lineTo(-8, -13); cx.moveTo(2, 6); cx.lineTo(-8, 13); cx.stroke(); }
+    cx.restore(); }
+  ring(tx, ty, f);
 }
 function updDozer(b, dt) {
   const h = G.hero, low = b.hp < b.max / 2, behind = h.x - 330, ahead = h.x + 270;
@@ -1568,7 +1581,7 @@ function update(dt) {
   G.bumpT -= dt; if (G.bumpT <= 0 && grounded()) { G.bumpT = rnd(0.25, 0.7) * (900 / G.speed); h.susV += rnd(60, 160) * (G.speed / 900); }
   for (const im of G.impacts) im.t += dt; if (G.impacts.length) G.impacts = G.impacts.filter(im => im.t < 0.14);
   G.camKick *= Math.exp(-12 * dt);
-  if (h.inv > 0) h.inv -= dt; if (h.hurtT > 0) h.hurtT -= dt;
+  if (h.inv > 0) h.inv -= dt; if (h.hurtT > 0) h.hurtT -= dt; if (h.dizzyT > 0) h.dizzyT -= dt; if (G.hpPop > 0) G.hpPop -= dt; if (G.muzzle && G.muzzle.t > 0) G.muzzle.t -= dt;
   // exhaust + spray from tyres
   if (h.y < 2 && Math.random() < 0.4) P({ k: 'smoke', x: h.x - 100, y: GROUND - 40, vx: rnd(-220, -100), vy: rnd(-40, -5), r: 4, grow: 40, life: 0.5, c: '#8a7fa0' });
   if (h.y < 2 && Math.random() < 0.7) P({ k: 'drop', x: h.x - 85 + rnd(-10, 10), y: GROUND - 4, vx: rnd(-440, -200), vy: rnd(-280, -80), life: 0.4, c: '#9fc3ff', g: 1400 });
@@ -1663,7 +1676,7 @@ function updFoe(f, dt) {
     else if (f.st === 'aim0') { f.x = back; if (f.t > 0.3) { f.high = Math.random() < 0.5; f.feint = G.level >= 2 && SR() < 0.28; f.flipped = false; f.st = 'aim'; f.t = 0; startTele(f, f.high ? 'duck' : 'jump', Math.max(0.9, 1.2 - L * 0.06)); prompt(f.high ? 'boarH' : 'boarL', f.high ? 'HIGH LASER: DUCK ▼' : 'LOW LASER: JUMP ▲'); } }
     else if (f.st === 'aim') { if (f.feint && !f.flipped && f.tele < f.teleMax * 0.5) { f.flipped = true; f.high = !f.high; f.need = f.high ? 'duck' : 'jump'; f.tele = f.teleMax = Math.max(0.75, f.tele + 0.35); f.perfect = false; sfx.warn(); word('FEINT!', f.x, GROUND - 240, '#ff3b3b', 0.9); prompt('feint', 'FEINT: watch the aim switch!'); }
       f.x = back; if (f.tele <= 0) {
-      f.recoil = 1; sfx.gun(); P({ k: 'beam', x: f.x + 100, y: f.high ? GROUND - 140 : GROUND - 25, vx: 0, vy: 0, life: 0.14 }); sparks(f.x + 110, GROUND - 128, 10, 520, 0); trauma(0.15);
+      f.recoil = 1; sfx.gun(); (G.muzzle = { x: f.x + 115, y: GROUND - 128, t: 0.08 }); P({ k: 'beam', x: f.x + 100, y: f.high ? GROUND - 140 : GROUND - 25, vx: 0, vy: 0, life: 0.14 }); sparks(f.x + 110, GROUND - 128, 10, 520, 0); trauma(0.15);
       const ok = f.high ? (ducking() && h.y < 30) : airborne(); if (ok) dodged(f.perfect); else hurt('gun');
       f.attacks++; f.st = f.attacks >= 2 ? 'pass' : 'aim0'; f.t = 0; } }
     else if (f.st === 'pass') { f.x += (front - f.x) * Math.min(1, dt * 2.97); if (Math.abs(front - f.x) < 15) { f.st = 'open'; f.t = 0; word('HIT HIM!', front, GROUND - 245, '#8cff3a', 0.85); } }
@@ -1802,6 +1815,15 @@ function heroPose() {
   return { lunge, stretch: p >= 0 && p < 0.1 ? 1.1 : 1 };
 }
 function drawHero(refl, ghost) {
+  const hh = G.hero; if (refl || ghost || !(hh.hurtT > 0)) return drawHero0(refl, ghost);
+  const k = hh.hurtT / 0.45, a = -0.34 * k * Math.cos((1 - k) * 13), px = hh.x - 70, py = GROUND - hh.y;
+  cx.save(); cx.translate(px, py); cx.rotate(a); cx.translate(-px, -py); drawHero0(refl, ghost); cx.restore();
+}
+function drawDizzy() {
+  const h = G.hero; if (!(h.dizzyT > 0)) return; const a = Math.min(1, h.dizzyT * 2), cxp = h.x + 10, cyp = GROUND - 250 - h.y;
+  cx.save(); cx.globalAlpha = a; for (let i = 0; i < 3; i++) { const an = G.t * 7 + i * 2.094, x = cxp + Math.cos(an) * 34, y = cyp + Math.sin(an) * 10; star(x, y, 9); cx.fillStyle = '#ffd23a'; cx.fill(); cx.strokeStyle = '#000'; cx.lineWidth = 2; cx.stroke(); } cx.restore();
+}
+function drawHero0(refl, ghost) {
   const h = G.hero; if (!IMG.hero_ride.width) return;
   if (!refl && !ghost && h.inv > 0 && Math.floor(h.inv * 14) % 2 === 0) return;
   const vib = h.y < 1 ? Math.sin(G.t * 70) * (0.6 + G.speed / 900) : 0;
@@ -1915,6 +1937,8 @@ function draw(rdt) {
   const fast = G.nitroT > 0 || G.hero.punchT >= 0 || G.hero.flipT >= 0 || G.hero.whipT >= 0 || Math.abs(G.hero.vx) > 500;
   if (fast) { const pose = heroPose(); cx.save(); cx.globalCompositeOperation = 'lighter'; for (let i = 3; i >= 1; i--) { cx.globalAlpha = 0.1 * (4 - i); cx.save(); cx.translate(-i * (18 + G.speed * 0.012) - pose.lunge * 18 * i, 0); drawHero(false, true); cx.restore(); } cx.restore(); cx.globalAlpha = 1; }
   drawHero(false);
+  drawDizzy();
+  if (G.muzzle && G.muzzle.t > 0) { cx.save(); cx.globalCompositeOperation = 'lighter'; glow(G.muzzle.x, G.muzzle.y, 70, TOON ? '#ff2d8a' : '#ffd27a', 1); cx.restore(); }
   if (G.shield > 0) { cx.save(); cx.strokeStyle = '#22e0ff'; cx.globalAlpha = 0.6 + Math.sin(T * 10) * 0.2; cx.lineWidth = 4; cx.beginPath(); cx.ellipse(h.x, GROUND - 90 - h.y, 140, 105, 0, 0, 6.2832); cx.stroke(); cx.globalAlpha = 0.08; cx.fillStyle = '#22e0ff'; cx.fill(); cx.restore(); }
   drawBombs();
   drawSpotsFront();
@@ -1966,7 +1990,7 @@ function draw(rdt) {
   const fx = G.slowT > 0 ? '34,224,255' : G.nitroT > 0 ? '255,45,138' : G.combo >= 4 ? '255,210,58' : null;
   if (fx) { cx.save(); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = G.slowT > 0 ? 0.5 : 0.3 + Math.sin(T * 10) * 0.08; const gs = glowSprite(fx === '34,224,255' ? '#22e0ff' : fx === '255,45,138' ? '#ff2d8a' : '#ffd23a');
     const m = Math.max(W, H) * 0.6; cx.drawImage(gs, -m, -m, m * 2, m * 2); cx.drawImage(gs, W - m, -m, m * 2, m * 2); cx.drawImage(gs, -m, H - m, m * 2, m * 2); cx.drawImage(gs, W - m, H - m, m * 2, m * 2); cx.restore(); }
-  if (G.flash > 0) { cx.fillStyle = `rgba(255,40,40,${G.flash * 1.3})`; cx.fillRect(0, 0, W, H); }
+  if (G.flash > 0) { const g = cx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.max(W, H) * 0.7); g.addColorStop(0, `rgba(255,30,30,${G.flash * 0.5})`); g.addColorStop(1, `rgba(255,30,30,${Math.min(0.85, G.flash * 3.2)})`); cx.fillStyle = g; cx.fillRect(0, 0, W, H); }
   if (G.inkT > 0) { G.inkT -= rdt; cx.fillStyle = 'rgba(255,255,255,0.16)'; cx.fillRect(0, 0, W, H); }
   if (G.dropT > 0) { G.dropT -= rdt; cx.fillStyle = `rgba(255,45,138,${G.dropT * 0.5})`; cx.fillRect(0, 0, W, H); }
   if (G.clean) return;
@@ -1980,6 +2004,7 @@ function hud(rdt) {
   cx.save(); cx.textBaseline = 'middle';
   // health
   for (let i = 0; i < G.maxHp; i++) { cx.fillStyle = i < G.hp ? '#8cff3a' : '#ffffff22'; rr(sa + i * 30, top, 26, 12, 4); cx.fill(); }
+  if (G.hpPop > 0 && G.hp >= 0) { const k = G.hpPop / 0.6, sc = 1 + (1 - k) * 1.4; cx.save(); cx.globalAlpha = k; cx.translate(sa + G.hp * 30 + 13, top + 6); cx.scale(sc, sc); cx.fillStyle = '#ff3b3b'; rr(-13, -6, 26, 12, 4); cx.fill(); cx.restore(); }
   if (G.shield > 0) { cx.strokeStyle = '#22e0ff'; cx.lineWidth = 2; rr(sa - 3, top - 3, G.maxHp * 30 + 2, 18, 6); cx.stroke(); }
   // wanted stars
   for (let i = 0; i < 5; i++) { const fill = G.wanted - i, x = sa + 10 + i * 22, y = top + 32; star(x, y, 9); cx.fillStyle = '#ffffff22'; cx.fill(); if (fill > 0) { cx.save(); cx.clip(); cx.fillStyle = Math.floor(T * 5) % 2 && G.wanted >= 1 ? '#ff3b3b' : '#3b7bff'; cx.fillRect(x - 10, y - 10, 20 * clamp(fill, 0, 1), 20); cx.restore(); } }
