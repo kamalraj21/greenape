@@ -289,7 +289,7 @@ const cv = $('c'), cx = cv.getContext('2d', { alpha: false });
 const titleEl = $('title'), pauseEl = $('pause'), overEl = $('over'), touchEl = $('touch'), keysEl = $('keys'), pauseBtn = $('pauseBtn');
 
 // ================= config =================
-const C = { GRAV: 4300, JUMP: 1330, RAMP: 1620, FLIP: 0.42, WHIP: 0.36, BASE: 500, TOP: 820, NITRO: 380, PAR: 0.32, GROUND: 470, VH: 540, VWMIN: 760, STEP: 1 / 120 };
+const C = { GRAV: 4300, JUMP: 1330, RAMP: 1620, FLIP: 0.42, WHIP: 0.36, BASE: 500, TOP: 820, NITRO: 380, PAR: 0.32, GROUND: 470, VH: 540, VWMIN: 1060, STEP: 1 / 120 };
 const GROUND = C.GROUND;
 const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
 
@@ -342,7 +342,7 @@ function glow(x, y, r, col, a = 1) { cx.globalAlpha = a; cx.drawImage(glowSprite
 let W = 0, H = 0, S = 1, VW = C.VWMIN, OY = 0, RS = 1;
 const Q = { max: Math.min(2, devicePixelRatio || 1), refl: true, rain: 130, fx: 480, ft: [], hi: true };
 RS = Q.max;
-function resize() { W = innerWidth; H = innerHeight; cv.width = Math.round(W * RS); cv.height = Math.round(H * RS); const vwMin = H > W ? 640 : C.VWMIN; S = Math.min(H / C.VH, W / vwMin); VW = W / S; OY = (H / S - C.VH) * 0.42; makeCaches(); }
+function resize() { W = innerWidth; H = innerHeight; cv.width = Math.round(W * RS); cv.height = Math.round(H * RS); const vwMin = H > W ? (W >= 700 ? 900 : 700) : C.VWMIN; S = Math.min(H / C.VH, W / vwMin); VW = W / S; OY = (H / S - C.VH) * 0.42; makeCaches(); }
 let roadGrad = null, vignette = null;
 function makeCaches() {
   roadGrad = cx.createLinearGradient(0, GROUND - 12, 0, GROUND + 160); roadGrad.addColorStop(0, '#2b2036'); roadGrad.addColorStop(1, '#120c19');
