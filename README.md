@@ -35,7 +35,8 @@ then visit http://localhost:8000. (Opening the file directly may block the image
 - Districts: Old Town, Neon Market, Rooftops, Subway and The Docks, each with its own hazard, enemy mix, music key and boss.
 - Rooftops: jump roof gaps and AC units, the Roof Raccoon rides behind you and fires his harpoon gun (high = duck, low = jump), then pulls alongside to be punched, and the Big Dozer boss rams from behind, throws barrels and AC chunks, then overheats.
 - Subway: lights go out every few seconds (trust the warning rings), trains roar past behind you, flare riders throw flares you have to jump, and the Rail King boss rams with a plough and swings a pipe.
-- Smart combat: button mashing gets punished. Missed punches leave you open, rats block spam, punching during a wind-up counters for double damage, chains come high (duck) or low (jump), and boars can feint.
+- Frenzy: land 3 hits or PERFECT dodges in a row without getting hit and Greenape goes feral for 5 seconds (faster, harder hits, higher jumps, roars and taunts).
+- Smart combat: button mashing doesn't pay. Rats block spam, punching during a wind-up counters for double damage, chains come high (duck) or low (jump), and boars can feint.
 - Story mode: Banana Republic, chapter 1 (Curfew City). Seven missions across the five districts, told over pirate radio, each with its own goals such as spraying stencils, losing the cops or beating a boss. Progress and REP rewards are saved per rider.
 - Stencils: besides your own tag, walls can ask for a peace sign, ape face, no-peel banana or raised fist stencil.
 - Secrets: there are hidden Easter eggs. No spoilers here.

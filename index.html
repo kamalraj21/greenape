@@ -146,6 +146,7 @@ button{font:inherit;color:inherit}
       <div><b>Cops</b>Stars rise when you tag and fight. 1–2★ cruisers ram from behind (jump, then spray them). 3★ roadblocks. 4★ SWAT drops spikes. 5★ chopper snipes. Ride through a tunnel to hide, or a respray shop (3 paint) to wipe your stars.</div>
       <div><b>Weapons + Rage</b>Crates drop a bat (home-run hits) or paint bombs (throw with B). Fill RAGE and hit Y for an Ape Rage shockwave.</div>
       <div><b>Stunts</b>Ramps launch you. In the air: A = backflip, B = superman, hold X = sky tag. Chain them, land clean. ↑ on the ground = wheelie.</div>
+      <div><b>Frenzy</b>Land 3 hits or PERFECT dodges in a row without getting hit and Greenape goes feral for 5 seconds: faster, harder punches, higher jumps. Keep hitting to stay wild.</div>
       <div><b>Story mode</b>Banana Republic, chapter 1: seven missions across the city, told over pirate radio. Each mission has its own goals, like spraying stencils (peace sign, ape face, no-peel banana, fist), losing the cops or beating a boss.</div>
       <div><b>Secrets</b>There are hidden Easter eggs. <span id="eggCount"></span></div>
       <div><b>Districts + bosses</b>Old Town (Big Tusk) → Neon Market (Air Unit 9) → Rooftops (Big Dozer: jump his ram, read his throws, punch when he overheats) → Subway (Rail King) → The Docks. Beat a boss to unlock the next district. Rooftops: jump the gaps and AC units; the Roof Raccoon rides behind you and fires his harpoon gun (high = duck, low = jump), then pulls alongside: punch him.</div>
@@ -391,6 +392,7 @@ const sfx = new Proxy({
   punch() { const t = AC.currentTime; tone(t, 150, 0.16, 'sine', 0.95, sfxBus, 48); nz(t, 0.1, 'bandpass', 1700, 0.6, sfxBus, 0.8); },
   ko() { const t = AC.currentTime; tone(t, 120, 0.5, 'sine', 1, sfxBus, 30); nz(t, 0.45, 'lowpass', 2500, 0.8); nz(t + 0.04, 0.25, 'highpass', 4500, 0.3); },
   boom() { const t = AC.currentTime; tone(t, 90, 0.9, 'sine', 1, sfxBus, 25); nz(t, 1.1, 'lowpass', 1200, 1); },
+  roar(v = 1) { const t = AC.currentTime; tone(t, 190, 0.5, 'sawtooth', 0.35 * v, sfxBus, 85); tone(t, 285, 0.42, 'square', 0.12 * v, sfxBus, 120); nz(t, 0.45, 'bandpass', 520, 0.5 * v, sfxBus, 2); if (v > 0.8) { tone(t + 0.12, 140, 0.5, 'sawtooth', 0.3, sfxBus, 70); nz(t + 0.05, 0.3, 'lowpass', 300, 0.8); } },
   hurt(src) { const t = AC.currentTime;
     nz(t, 0.07, 'highpass', 2400, 0.9); tone(t, 170, 0.28, 'sine', 1, sfxBus, 45); nz(t + 0.01, 0.3, 'lowpass', 1100, 0.8);
     if (TOON) { nz(t + 0.02, 0.22, 'bandpass', 700, 0.7, sfxBus, 3); tone(t + 0.02, 520, 0.2, 'sine', 0.35, sfxBus, 160); }
@@ -521,21 +523,29 @@ function bulletTime(d) { G.slowT = Math.max(G.slowT, d); }
 function trauma(v) { G.trauma = Math.min(1, G.trauma + v); }
 function addNitro(v) { G.nitro = Math.min(100, G.nitro + v * (G.rageGain || 1)); }
 function addScore(v) { G.score += v * G.combo * (G.hypeT > 0 ? 2 : 1); }
-function bumpCombo() { G.combo = Math.min(8, G.combo + 1); G.comboT = 4.5; if (G.combo === 4) banner('FRENZY', '#ffd23a'); }
+function bumpCombo() { G.combo = Math.min(8, G.combo + 1); G.comboT = 4.5; if (G.combo === 4 && !(G.frenzyT > 0)) banner('ON FIRE', '#ffd23a'); }
+const TAUNTS = ['OOK!', "WHO'S NEXT?", 'OOK OOK!', 'APE MODE!', 'TOO EASY!', 'BANANAS!'];
+function taunt(p = 0.4) { if (Math.random() > p) return; const h = G.hero; word(TAUNTS[Math.floor(Math.random() * TAUNTS.length)], h.x - 10, GROUND - 285 - h.y, G.frenzyT > 0 ? '#ff3b3b' : '#8cff3a', 0.9); h.beatT = 0.45; sfx.roar(0.6); }
+function streakUp() { G.streak = (G.streak || 0) + 1; if (G.streak >= 3 && !(G.frenzyT > 0)) startFrenzy(); else if (G.frenzyT > 0) G.frenzyT = Math.min(7, G.frenzyT + 0.8); }
+function startFrenzy() {
+  const h = G.hero; G.frenzyT = 5; G.streak = 0; G.stats.frenzies = (G.stats.frenzies || 0) + 1; GA.once('frenzy', { t: Math.round(G.t) });
+  banner('FRENZY!', '#ff3b3b', 'full ape mode'); sfx.roar(1); trauma(0.8); hitstop(0.1); G.zoomKick = 0.12; addNitro(25); h.beatT = 0.6; buzz([40, 30, 80]);
+  shock(h.x, GROUND - 140 - h.y, '#ff3b3b'); for (let k = 0; k < 24; k++) P({ k: 'spark', x: h.x, y: GROUND - 140 - h.y, vx: rnd(-700, 700), vy: rnd(-700, 300), life: 0.5, c: k % 2 ? '#ff3b3b' : '#ffd23a', g: 900 });
+}
 function crime(v) { G.wanted = Math.min(5, G.wanted + v); G.crimeT = 0; G.stats.maxWanted = Math.max(G.stats.maxWanted, Math.floor(G.wanted)); }
 function hurt(src) {
   const h = G.hero; if (h.inv > 0 || G.nitroT > 0 || G.cineT > 0 || PANEL.t >= 0) return false;
   if (G.shield > 0) { G.shieldLeft = (G.shieldLeft || G.shieldHits) - 1; if (G.shieldLeft <= 0) { G.shield = 0; G.shieldLeft = 0; } h.inv = 0.8; word('BLOCKED!', h.x, GROUND - 230 - h.y, '#22e0ff', 1); shock(h.x, GROUND - 100 - h.y, '#22e0ff'); sfx.punch(); trauma(0.3); return false; }
   GA.track('ga_hit', { src, level: G.level, district: DISTRICTS[G.district].name, hp_left: G.hp - 1, wanted: Math.floor(G.wanted), t: Math.round(G.t) });
-  G.cleanT = 0; G.hp--; G.hpPop = 0.6; h.inv = 1.4; h.hurtT = 0.45; h.dizzyT = 1.1; h.hitSrc = src; h.vx -= 900; h.susV += 300; impact(h.x + 20, GROUND - 120 - h.y, 1.2); trauma(0.7); G.combo = 1; G.comboT = 0; G.flash = 0.22; sfx.hurt(src); buzz([60, 40, 120]); hitstop(0.11);
+  G.cleanT = 0; G.streak = 0; G.frenzyT = 0; G.hp--; G.hpPop = 0.6; h.inv = 1.4; h.hurtT = 0.45; h.dizzyT = 1.1; h.hitSrc = src; h.vx -= 900; h.susV += 300; impact(h.x + 20, GROUND - 120 - h.y, 1.2); trauma(0.7); G.combo = 1; G.comboT = 0; G.flash = 0.22; sfx.hurt(src); buzz([60, 40, 120]); hitstop(0.11);
   const label = { harpoon: 'HARPOONED!', gap: 'FELL!', ac: 'BONK!', wire: 'TRIPPED!', ram: 'RAMMED!', barrel: 'BARRELED!', flare: 'SCORCHED!', plough: 'PLOUGHED!', pipe: 'BONKED!', hook: 'CLOTHESLINED!', stall: 'SMOOTHIE!', spike: 'FLAT TYRE!', molly: 'TORCHED!', snipe: 'SNIPED!', strafe: 'STRAFED!', taxi: 'CRUNCH!', gun: 'BLAM!', bail: 'BAILED!', ram: 'RAMMED!', block: 'SMASHED!' }[src] || 'WHAM!';
   word(label, h.x + 20, GROUND - 210 - h.y, '#ff3b3b', 1.2); sparks(h.x + 30, GROUND - 90 - h.y, 22); debris(h.x, GROUND - 60 - h.y, 6);
   G.lastHit = src; if (G.hp <= 0) gameOver(); return true;
 }
 function dodged(perfect) {
   const h = G.hero;
-  if (perfect) { G.stats.perfects++; word('PERFECT!', h.x, GROUND - 250 - h.y, '#22e0ff', 1.15); addNitro(22); addScore(200); bulletTime(0.32); sfx.perfect(); bumpCombo(); shock(h.x, GROUND - 100 - h.y, '#22e0ff'); }
-  else { word('CLOSE!', h.x + 40, GROUND - 225 - h.y, '#ffffff', 0.7); addNitro(8); addScore(60); }
+  if (perfect) { G.stats.perfects++; streakUp(); addNitro(10); word('PERFECT!', h.x, GROUND - 250 - h.y, '#22e0ff', 1.15); addNitro(22); addScore(200); bulletTime(0.32); sfx.perfect(); bumpCombo(); shock(h.x, GROUND - 100 - h.y, '#22e0ff'); }
+  else { word('CLOSE!', h.x + 40, GROUND - 225 - h.y, '#ffffff', 0.7); addNitro(12); addScore(60); }
 }
 function checkPerfect(action) { const prev = G.lastPress[action] ?? -9; G.lastPress[action] = G.t; if (G.t - prev < 0.45) return; for (const f of G.foes) if (f.tele > 0 && f.need === action && f.tele < 0.33) f.perfect = true; const b = G.boss; if (b && b.tele > 0 && b.need === action && b.tele < 0.33) b.perfect = true; }
 function prompt(type, text) { if (G.seen[type] || (curProf() && curProf().tips === false)) return; G.seen[type] = true; G.prompt = { text: tt(text), t: 0 }; bulletTime(0.55); }
@@ -614,12 +624,13 @@ function doPunch() {
   whiff(); return false;
 }
 function whiff() {
-  const h = G.hero; G.whiffs = Math.min(4, G.whiffs + 1); G.whiffClear = 1.2;
-  G.whiffT = 0.22 + 0.12 * G.whiffs; if (G.whiffs >= 2) { G.combo = 1; G.comboT = 0; word(G.whiffs >= 3 ? 'WINDED' : 'WHIFF', h.x + 70, GROUND - 230, '#9a9aa8', 0.7); }
+  const h = G.hero; G.whiffs = Math.min(4, G.whiffs + 1); G.whiffClear = 1.2; G.whiffT = 0.1; sfx.whoosh();
+  for (let k = 0; k < 7; k++) { const a = -1.1 + k * 0.35; P({ k: 'spark', x: h.x + 120 + Math.cos(a) * 70, y: GROUND - 150 - h.y + Math.sin(a) * 70, vx: 300 + Math.cos(a) * 200, vy: Math.sin(a) * 200, life: 0.18, c: '#ffffffcc', g: 0 }); }
+  if (G.whiffs >= 3) { G.combo = 1; G.comboT = 0; G.streak = 0; }
 }
 function strike(f, air) {
   impact(f.x - 50, GROUND - 140 - (air ? 40 : 0)); f.kb = 160; f.sq = 0.82;
-  f.hp -= air ? 2 : 1; f.tele = 0; f.flashT = 0.08; G.zoomKick = 0.05;
+  f.hp -= (air ? 2 : 1) + (G.frenzyT > 0 ? 1 : 0); f.tele = 0; f.flashT = 0.08; G.zoomKick = 0.05; streakUp();
   const fx = f.x - 50, fy = GROUND - 130 - (air ? 40 : 0);
   sfx.punch(); sparks(fx, fy, 14, 620, Math.PI); shock(fx, fy, '#ffd23a'); hitstop(0.045); trauma(0.3); buzz(30);
   if (f.hp > 0) { f.st = 'stagger'; f.t = 0; word('POW!', f.x - 20, GROUND - 215, '#ffd23a', 0.95); }
@@ -629,9 +640,9 @@ function ko(f, power = 1) {
   if (f.st === 'ko') return;
   GA.once('ko', { t: Math.round(G.t), enemy: f.kind });
   impact(f.x - 30, GROUND - 130, 1.4);
-  f.st = 'ko'; f.t = 0; f.kx = G.speed + rnd(140, 340) * power; f.vy = rnd(700, 950) * power; f.y = 0; f.rv = rnd(-9, -5); f.rot = 0; f.flashT = 0.1;
+  power *= G.frenzyT > 0 ? 1.6 : 1.25; f.st = 'ko'; f.t = 0; f.kx = G.speed + rnd(180, 420) * power; f.vy = rnd(780, 1050) * power; f.y = 0; f.rv = rnd(-9, -5); f.rot = 0; f.flashT = 0.1;
   addScore(f.kind === 'boar' ? 450 : 280); addNitro(18); bumpCombo(); sfx.ko(); hitstop(0.055); G.zoomKick = 0.09; crime(0.25); G.stats.kos++;
-  debris(f.x, GROUND - 100, 10); smoke(f.x, GROUND - 60, 8, '#555');
+  debris(f.x, GROUND - 100, G.frenzyT > 0 ? 22 : 14); smoke(f.x, GROUND - 60, 10, '#555'); trauma(G.frenzyT > 0 ? 0.55 : 0.35); taunt(G.frenzyT > 0 ? 0.8 : 0.4);
 }
 function copDown(f) {
   if (f.kind === 'heli') return;
@@ -648,7 +659,7 @@ let onRamp = false;
 function airLeft() { const h = G.hero, g = C.GRAV * (h.slam ? 2.6 : 1); return (h.vy + Math.sqrt(Math.max(0, h.vy * h.vy + 2 * g * h.y))) / g; }
 function tryJump() {
   const h = G.hero;
-  if (grounded() || h.coyote > 0 || onRamp) { G.jumpTired = (G.t - G.lastLand < 0.35 && !onRamp) ? Math.max(0.62, G.jumpTired - 0.14) : 1; h.vy = (C.JUMP + (G.speed - C.BASE) * 0.12) * G.jumpTired; if (G.jumpTired < 0.9) word('TIRED', h.x - 40, GROUND - 190, '#9a9aa8', 0.6); h.y = Math.max(h.y, 1); h.coyote = 0; h.tricks = []; h.trickPts = 0; sfx.jump(); checkPerfect('jump'); dust(h.x - 60, 8); return true; }
+  if (grounded() || h.coyote > 0 || onRamp) { h.vy = C.JUMP + (G.speed - C.BASE) * 0.12 + (G.frenzyT > 0 ? 120 : 0); h.y = Math.max(h.y, 1); h.coyote = 0; h.tricks = []; h.trickPts = 0; sfx.jump(); checkPerfect('jump'); dust(h.x - 60, 8); return true; }
   if (h.y > 65 && h.flipT < 0 && h.whipT < 0 && airLeft() > C.FLIP * 0.9) { h.flipT = 0; sfx.whoosh(); return true; }
   return false;
 }
@@ -1528,7 +1539,7 @@ function update(dt) {
   if (G.levelT > 32) { G.levelT = 0; G.level++; if (G.level >= 3 && G.level % 2 === 1) startBoss(); else { banner('LEVEL ' + G.level, '#ff8a3a', 'faster. meaner.'); sfx.warn(); } }
   if (mode === 'daily' && !G.goalDone && DAILY.ok(G)) { G.goalDone = true; banner('GOAL DONE', '#8cff3a', DAILY.text); addScore(3000); sfx.perfect(); }
   // speed
-  const target = C.BASE + Math.min(C.TOP - C.BASE + G.topBonus, (G.level - 1) * 50 + G.levelT * 1.2) + IN.x * 130 + (G.nitroT > 0 ? C.NITRO : 0) + (IN.up && grounded() ? 40 : 0);
+  const target = C.BASE + Math.min(C.TOP - C.BASE + G.topBonus, (G.level - 1) * 50 + G.levelT * 1.2) + IN.x * 130 + (G.nitroT > 0 ? C.NITRO : 0) + (IN.up && grounded() ? 40 : 0) + (G.frenzyT > 0 ? 140 : 0);
   G.speed += (target - G.speed) * Math.min(1, dt * (G.nitroT > 0 ? 7 : 3.5));
   G.dist += G.speed * dt; G.bgX += G.speed * C.PAR * dt; G.fgX += G.speed * 1.6 * dt;
   addScore(G.speed * dt * 0.02);
@@ -1581,7 +1592,7 @@ function update(dt) {
   G.bumpT -= dt; if (G.bumpT <= 0 && grounded()) { G.bumpT = rnd(0.25, 0.7) * (900 / G.speed); h.susV += rnd(60, 160) * (G.speed / 900); }
   for (const im of G.impacts) im.t += dt; if (G.impacts.length) G.impacts = G.impacts.filter(im => im.t < 0.14);
   G.camKick *= Math.exp(-12 * dt);
-  if (h.inv > 0) h.inv -= dt; if (h.hurtT > 0) h.hurtT -= dt; if (h.dizzyT > 0) h.dizzyT -= dt; if (G.hpPop > 0) G.hpPop -= dt; if (G.muzzle && G.muzzle.t > 0) G.muzzle.t -= dt;
+  if (h.inv > 0) h.inv -= dt; if (h.hurtT > 0) h.hurtT -= dt; if (h.dizzyT > 0) h.dizzyT -= dt; if (h.beatT > 0) h.beatT -= dt; if (G.frenzyT > 0) { G.frenzyT -= dt; if (Math.random() < dt * 30) P({ k: 'spark', x: h.x - 100 + rnd(-10, 10), y: GROUND - 30 - h.y + rnd(-10, 10), vx: rnd(-380, -200), vy: rnd(-80, 40), life: 0.3, c: '#ff3b3b', g: 0 }); } if (G.hpPop > 0) G.hpPop -= dt; if (G.muzzle && G.muzzle.t > 0) G.muzzle.t -= dt;
   // exhaust + spray from tyres
   if (h.y < 2 && Math.random() < 0.4) P({ k: 'smoke', x: h.x - 100, y: GROUND - 40, vx: rnd(-220, -100), vy: rnd(-40, -5), r: 4, grow: 40, life: 0.5, c: '#8a7fa0' });
   if (h.y < 2 && Math.random() < 0.7) P({ k: 'drop', x: h.x - 85 + rnd(-10, 10), y: GROUND - 4, vx: rnd(-440, -200), vy: rnd(-280, -80), life: 0.4, c: '#9fc3ff', g: 1400 });
@@ -1936,7 +1947,9 @@ function draw(rdt) {
   if (G.nitroT > 0) { cx.save(); cx.globalCompositeOperation = 'lighter'; glow(h.x, GROUND - 90 - h.y, 170, '#ff2d8a', 0.45); cx.restore(); }
   const fast = G.nitroT > 0 || G.hero.punchT >= 0 || G.hero.flipT >= 0 || G.hero.whipT >= 0 || Math.abs(G.hero.vx) > 500;
   if (fast) { const pose = heroPose(); cx.save(); cx.globalCompositeOperation = 'lighter'; for (let i = 3; i >= 1; i--) { cx.globalAlpha = 0.1 * (4 - i); cx.save(); cx.translate(-i * (18 + G.speed * 0.012) - pose.lunge * 18 * i, 0); drawHero(false, true); cx.restore(); } cx.restore(); cx.globalAlpha = 1; }
-  drawHero(false);
+  if (G.frenzyT > 0) { const fa = Math.min(1, G.frenzyT * 2); cx.save(); cx.globalCompositeOperation = 'lighter'; glow(G.hero.x, GROUND - 120 - G.hero.y, 170, '#ff2020', (0.32 + Math.sin(G.t * 18) * 0.1) * fa); cx.restore(); }
+  if (G.hero.beatT > 0) { cx.save(); const k = Math.sin(G.hero.beatT * 40) * 4; cx.translate(0, -Math.abs(k)); drawHero(false); cx.restore(); } else drawHero(false);
+  if (G.frenzyT > 0) { const h = G.hero, ex = h.x + 14, ey = GROUND - 134 - h.y; cx.save(); cx.globalCompositeOperation = 'lighter'; glow(ex, ey, 16, '#ff2020', 1); cx.restore(); cx.fillStyle = '#ffdddd'; cx.beginPath(); cx.arc(ex, ey, 3, 0, 6.283); cx.fill(); pill(h.x, GROUND - 330 - h.y, 'FRENZY ' + G.frenzyT.toFixed(1), '#ff3b3b', 17); }
   drawDizzy();
   if (G.muzzle && G.muzzle.t > 0) { cx.save(); cx.globalCompositeOperation = 'lighter'; glow(G.muzzle.x, G.muzzle.y, 70, TOON ? '#ff2d8a' : '#ffd27a', 1); cx.restore(); }
   if (G.shield > 0) { cx.save(); cx.strokeStyle = '#22e0ff'; cx.globalAlpha = 0.6 + Math.sin(T * 10) * 0.2; cx.lineWidth = 4; cx.beginPath(); cx.ellipse(h.x, GROUND - 90 - h.y, 140, 105, 0, 0, 6.2832); cx.stroke(); cx.globalAlpha = 0.08; cx.fillStyle = '#22e0ff'; cx.fill(); cx.restore(); }
