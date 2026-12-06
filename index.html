@@ -234,7 +234,7 @@ const $ = id => document.getElementById(id);
 // Every event name starts with ga_ and carries game: 'greenape'. No page views, no autocapture,
 // no session recording, and never the player's tag text. Add ?debug=analytics to log events.
 const GA = (() => {
-  const CFG = { key: 'phc_qvT5xoz3HGiGB9ZUPyHTYr3Sq4skZRmHdCJeWZnkVXga', host: 'https://us.i.posthog.com', build: 'v8.1' };
+  const CFG = { key: 'phc_qvT5xoz3HGiGB9ZUPyHTYr3Sq4skZRmHdCJeWZnkVXga', host: 'https://us.i.posthog.com', build: 'v10.3.1' };
   const CAPS = { ga_hit: 25, ga_ping: 15, ga_error: 5, ga_ob: 10 };
   const debug = /[?&]debug=analytics\b/.test(location.search), counts = {}, queue = [];
   const off = /[?&]analytics=off\b/.test(location.search) || location.protocol === 'file:' || /^(localhost|127\.)/.test(location.hostname);
@@ -282,9 +282,22 @@ const GA = (() => {
   }
   const firsts = new Set();
   function once(step, props) { if (!ctx.returning || sessions <= 1) { if (firsts.has(step)) return; firsts.add(step); track('ga_ob', Object.assign({ step }, props || {})); } }
-  return { init, track, once, ref, ctx };
+  return { init, track, once, ref, ctx, build: CFG.build };
 })();
 GA.init();
+// stale-copy guard: phones and in-app browsers (WhatsApp, Instagram) can serve an old cached copy.
+// On the title screen, check the live build once and reload onto it if this copy is older.
+(function freshCheck() {
+  if (location.protocol === 'file:') return;
+  try {
+    fetch(location.pathname + '?vcheck=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => {
+      const m = t.match(/build: '([^']+)'/); if (!m || m[1] === GA.build) return;
+      if (typeof G !== 'undefined' && G && G.running) return;
+      const u = new URL(location.href); if (u.searchParams.get('v') === m[1]) return; // never loop
+      u.searchParams.set('v', m[1]); location.replace(u.toString());
+    }).catch(() => {});
+  } catch (e) {}
+})();
 addEventListener('error', e => GA.track('ga_error', { msg: String(e.message || 'error').slice(0, 120), where: 'window' }));
 const cv = $('c'), cx = cv.getContext('2d', { alpha: false });
 const titleEl = $('title'), pauseEl = $('pause'), overEl = $('over'), touchEl = $('touch'), keysEl = $('keys'), pauseBtn = $('pauseBtn');
@@ -436,6 +449,8 @@ const IN = { kx: 0, tx: 0, ty: 0, px: 0, x: 0, up: false, down: false, spray: fa
 const isTouch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
 function showControls() { const playing = G && G.running && !G.paused; touchEl.classList.toggle('on', playing && IN.device === 'touch'); keysEl.style.display = playing && IN.device === 'kb' ? 'block' : 'none'; pauseBtn.style.display = playing ? 'block' : 'none'; }
 IN.device = isTouch ? 'touch' : 'kb';
+addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && IN.device !== 'touch') { IN.device = 'touch'; showControls(); } }, true);
+let shownDevice = IN.device; // re-layout the controls whenever the input device changes mid-run
 function press(a) {
   if (a === 'jump') IN.jumpBuf = 0.14; else if (a === 'punch') IN.punchBuf = 0.12; else if (a === 'nitro') IN.nitroQ = true;
 }
@@ -458,8 +473,12 @@ function moveStick(e) {
 const downSrc = new Set();
 function setDown(on, src) { const was = downSrc.size > 0; if (on) downSrc.add(src); else downSrc.delete(src); const now = downSrc.size > 0; if (now && !was) IN.duckEdge = true; IN.down = now; }
 const KEYMAP = { ' ': 'jump', j: 'punch', l: 'nitro', Shift: 'nitro' };
+const isTyping = e => { const t = e.target; return !!(t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))); };
+const GAME_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'a', 'd', 'w', 's', 'j', 'k', 'l', 'p', 'Shift', 'Escape', 'Enter']);
 addEventListener('keydown', e => {
-  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; IN.device = 'kb';
+  if (isTyping(e)) return;
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (!GAME_KEYS.has(k)) return; // media keys, volume, IME keys never flip the controls
+  IN.device = 'kb';
   if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(e.key)) e.preventDefault();
   if (k === 'p' || k === 'Escape') { if (!e.repeat) togglePause(); return; }
   if (e.repeat) return;
@@ -470,7 +489,7 @@ addEventListener('keydown', e => {
   if (k === 'Enter' && !G.running && !titleEl.classList.contains('hidden')) start(false);
   keyAxes();
 });
-addEventListener('keyup', e => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; IN.kdown.delete(k); if (k === 'k') IN.spray = false; if (k === 'ArrowDown' || k === 's') setDown(false, 'key'); keyAxes(); });
+addEventListener('keyup', e => { if (isTyping(e)) return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; IN.kdown.delete(k); if (k === 'k') IN.spray = false; if (k === 'ArrowDown' || k === 's') setDown(false, 'key'); keyAxes(); });
 function keyAxes() { const d = IN.kdown; IN.kx = (d.has('ArrowRight') || d.has('d') ? 1 : 0) - (d.has('ArrowLeft') || d.has('a') ? 1 : 0); if (IN.device === 'kb') IN.up = d.has('ArrowUp') || d.has('w'); }
 const padPrev = [];
 function pollPad() {
@@ -478,7 +497,7 @@ function pollPad() {
   if (!p) { IN.px = 0; return; }
   const b = i => p.buttons[i] && p.buttons[i].pressed, edge = i => b(i) && !padPrev[i];
   const ax = Math.abs(p.axes[0]) > 0.2 ? p.axes[0] : 0, ay = Math.abs(p.axes[1]) > 0.2 ? p.axes[1] : 0;
-  const any = ax || ay || p.buttons.some(x => x.pressed); if (any) IN.device = 'pad';
+  if (p.buttons.some(x => x.pressed)) IN.device = 'pad'; // sticks alone don't count: some phones report a drifting phantom pad
   if (IN.device === 'pad') {
     IN.px = clamp(ax + (b(15) ? 1 : 0) - (b(14) ? 1 : 0), -1, 1); IN.up = ay < -0.6 || b(12); setDown(ay > 0.6 || b(13), 'pad'); IN.spray = b(2) || b(7);
     if (edge(0)) press('jump'); if (edge(1)) press('punch'); if (edge(3) || edge(5)) press('nitro'); if (edge(9)) togglePause();
@@ -2074,7 +2093,7 @@ function tick(now) {
     pingT += rdt; if (pingT >= 60) { pingT = 0; GA.track('ga_ping', { minute: Math.round(G.t / 60), level: G.level, district: DISTRICTS[G.district].name }); }
     if (!perf.sent) { perf.n++; perf.ms += rdt * 1000; if (perf.n >= 1200) { perf.sent = true; GA.track('ga_perf', { fps: Math.round(1000 / (perf.ms / perf.n)), res_scale: RS, hi_quality: Q.hi }); } }
   }
-  pollPad();
+  pollPad(); if (IN.device !== shownDevice) { shownDevice = IN.device; showControls(); }
   if (G.running && !G.paused) {
     if (G.slowT > 0) G.slowT -= rdt;
     const tsT = G.slowT > 0 ? 0.28 : 1; G.ts += (tsT - G.ts) * Math.min(1, rdt * (tsT < G.ts ? 18 : 11));
