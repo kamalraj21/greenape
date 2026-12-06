@@ -234,7 +234,7 @@ const $ = id => document.getElementById(id);
 // Every event name starts with ga_ and carries game: 'greenape'. No page views, no autocapture,
 // no session recording, and never the player's tag text. Add ?debug=analytics to log events.
 const GA = (() => {
-  const CFG = { key: 'phc_qvT5xoz3HGiGB9ZUPyHTYr3Sq4skZRmHdCJeWZnkVXga', host: 'https://us.i.posthog.com', build: 'v10.3.1' };
+  const CFG = { key: 'phc_qvT5xoz3HGiGB9ZUPyHTYr3Sq4skZRmHdCJeWZnkVXga', host: 'https://us.i.posthog.com', build: 'v10.4' };
   const CAPS = { ga_hit: 25, ga_ping: 15, ga_error: 5, ga_ob: 10 };
   const debug = /[?&]debug=analytics\b/.test(location.search), counts = {}, queue = [];
   const off = /[?&]analytics=off\b/.test(location.search) || location.protocol === 'file:' || /^(localhost|127\.)/.test(location.hostname);
@@ -559,7 +559,7 @@ function hurt(src) {
   G.cleanT = 0; G.streak = 0; G.frenzyT = 0; G.hp--; G.hpPop = 0.6; h.inv = 1.4; h.hurtT = 0.45; h.dizzyT = 1.1; h.hitSrc = src; h.vx -= 900; h.susV += 300; impact(h.x + 20, GROUND - 120 - h.y, 1.2); trauma(0.7); G.combo = 1; G.comboT = 0; G.flash = 0.22; sfx.hurt(src); buzz([60, 40, 120]); hitstop(0.11);
   const label = { harpoon: 'HARPOONED!', gap: 'FELL!', ac: 'BONK!', wire: 'TRIPPED!', ram: 'RAMMED!', barrel: 'BARRELED!', flare: 'SCORCHED!', plough: 'PLOUGHED!', pipe: 'BONKED!', hook: 'CLOTHESLINED!', stall: 'SMOOTHIE!', spike: 'FLAT TYRE!', molly: 'TORCHED!', snipe: 'SNIPED!', strafe: 'STRAFED!', taxi: 'CRUNCH!', gun: 'BLAM!', bail: 'BAILED!', ram: 'RAMMED!', block: 'SMASHED!' }[src] || 'WHAM!';
   word(label, h.x + 20, GROUND - 210 - h.y, '#ff3b3b', 1.2); sparks(h.x + 30, GROUND - 90 - h.y, 22); debris(h.x, GROUND - 60 - h.y, 6);
-  G.lastHit = src; if (G.hp <= 0) gameOver(); return true;
+  G.lastHit = src; if (G.hp > 0 && G.t < 40 && G.level === 1 && !isPro()) G.calmT = Math.max(G.calmT || 0, 1.5); if (G.hp <= 0) gameOver(); return true;
 }
 function dodged(perfect) {
   const h = G.hero;
@@ -592,7 +592,7 @@ function spawn(force) {
   if (k === 'taxi' && !mix.taxi) return;
   if (busy && THREATS.includes(k) && !force) { G.spawnT = 0.6; return; }
   if (THREATS.includes(k)) { G.recent.push(k); if (G.recent.length > 4) G.recent.shift(); }
-  if (k === 'rat') G.foes.push({ kind: 'rat', x: -300, st: 'in', t: 0, hp: 2, tele: 0, attacks: 0, blind: 0, off: cnt('rat') ? 340 : 250 });
+  if (k === 'rat') { G.ratN = (G.ratN || 0) + 1; G.foes.push({ kind: 'rat', x: -300, st: 'in', t: 0, hp: 2, tele: 0, attacks: 0, blind: 0, off: cnt('rat') ? 340 : 250, intro: G.ratN === 1 && !isPro() }); }
   if (k === 'coon') G.foes.push({ kind: 'coon', x: -300, st: 'in', t: 0, hp: 2, tele: 0, blind: 0, throws: 0 });
   if (k === 'ac') G.foes.push({ kind: 'block', ac: true, x: VW + 500, st: 'warn', t: 0, tele: 1.3, teleMax: 1.3, need: 'jump' });
   if (k === 'gap') G.foes.push({ kind: 'block', gap: true, w: 280, x: VW + 500, st: 'warn', t: 0, tele: 1.3, teleMax: 1.3, need: 'jump' });
@@ -602,7 +602,7 @@ function spawn(force) {
   if (k === 'block') { G.foes.push({ kind: 'block', x: VW + 500, st: 'warn', t: 0, tele: 1.4, teleMax: 1.4, need: 'jump' }); if (SR() < 0.6) G.ramps.push({ x: VW + 60, w: 170, h: 85 }); }
   if (k === 'ramp') { if (!G.gb && !G.gbGot && G.t > 15 && SR() < 0.2) G.gb = { x: VW + 640, y: 330 }; G.ramps.push({ x: VW + 60, w: 180, h: 85 }); G.cans_.push({ x: VW + 520, y: 280 }); if (SR() < 0.4) G.pups.push({ x: VW + 700, y: 300, type: pickDrop() }); }
   if (k === 'can') G.cans_.push({ x: VW + 60, y: SR() < 0.5 ? 0 : 150 });
-  if (k === 'tag') { G.tags.push({ x: VW + 80, w: 200, p: 0, done: false, art: pickArt() }); if (G.cans < 3) G.cans_.push({ x: VW + 40, y: 0 }); }
+  if (k === 'tag') { prompt('tag', 'WALL AHEAD: HOLD SPRAY TO TAG IT'); G.tags.push({ x: VW + 80, w: 200, p: 0, done: false, art: pickArt() }); if (G.cans < 3) G.cans_.push({ x: VW + 40, y: 0 }); }
   if (k === 'stall') G.foes.push({ kind: 'block', stall: true, x: VW + 500, st: 'warn', t: 0, tele: 1.3, teleMax: 1.3, need: 'jump' });
   if (k === 'hook') G.foes.push({ kind: 'block', hook: true, x: VW + 500, st: 'warn', t: 0, tele: 1.3, teleMax: 1.3, need: 'duck' });
   const pace = G.cleanT > 20 ? 0.8 : G.hp <= 1 ? 1.25 : 1;
@@ -1544,8 +1544,19 @@ const OPENERS = {
   traffic: [[1.0, 'ramp'], [2.2, 'taxi']],
   tagrun: [[0.8, 'tag'], [1.0, 'can'], [4.0, 'rat']],
   hot: [[0.5, 'heat'], [3.5, 'rat']],
+  // v10.4: first runs teach the core verbs in order (tag, then one rat, then a jump) at full speed and damage
+  rookie: [[1.0, 'tag'], [1.2, 'can'], [5.5, 'rat'], [11, 'ramp'], [14, 'taxi']],
 };
-function pickOpener() { const k = Object.keys(OPENERS); return k[Math.floor(SR() * k.length)]; }
+// every opener gets a wall early, so each run shows off tagging within the first few seconds
+OPENERS.ratpack.push([6.0, 'tag']); OPENERS.ambush.push([5.0, 'tag']); OPENERS.traffic.push([5.0, 'tag']); OPENERS.hot.push([1.6, 'tag']);
+const isPro = () => !!(curProf() && curProf().tips === false);
+function pickOpener() {
+  const runs = +lsGet('ga_runs') || 0, tagged = lsGet('ga_tagged') === '1';
+  if (!isPro() && (runs < 2 || (!tagged && runs < 6))) return 'rookie';
+  let k = Object.keys(OPENERS).filter(o => o !== 'rookie');
+  if (!isPro() && runs < 5) k = k.filter(o => o !== 'hot' && o !== 'ratpack'); // the two harshest openers wait until run 6
+  return k[Math.floor(SR() * k.length)];
+}
 const THREATS = ['rat', 'boar', 'taxi', 'stall', 'hook', 'flare', 'block', 'coon', 'ac', 'gap'];
 function repeatBlocked(k) { if (!THREATS.includes(k)) return false; const r = G.recent; return r.length >= 2 && r[r.length - 1] === k && r[r.length - 2] === k; }
 
@@ -1634,7 +1645,7 @@ function update(dt) {
     for (const tg of G.tags) if (!tg.done && tagInRange(tg)) {
       const tx = tg.x + tg.w / 2, ty = 310; for (let i = 0; i < 3; i++) { const sx = h.x + 70, sy = GROUND - 160 - h.y, d = Math.hypot(tx - sx, ty - sy) || 1, sp = rnd(900, 1200); P({ k: 'blob', x: sx, y: sy, vx: (tx - sx) / d * sp + rnd(-60, 60), vy: (ty - sy) / d * sp + rnd(-60, 60), r: rnd(3, 6), life: Math.min(0.5, d / sp), c: [META.tag.fill, META.tag.line, '#ffffff'][i], g: 0 }); }
       if (Math.random() < 0.4) P({ k: 'blob', x: tx + rnd(-tg.w / 2, -tg.w / 2 + tg.w * tg.p), y: ty + rnd(-50, 50), vx: 0, vy: rnd(20, 60), r: rnd(3, 6), life: 0.8, c: META.tag.fill, g: 0 });
-      tg.p += dt / 0.55; if (tg.p >= 1) { tg.done = true; tg.doneT = 0; GA.once('tag', { t: Math.round(G.t) }); trauma(0.2); shock(tx, ty, META.tag.fill); addNitro(25); addScore(500); bumpCombo(); crime(0.7); G.stats.tags++; if (tg.art) G.stats['st_' + tg.art]++; word(tg.art ? ART[tg.art].word : 'TAGGED!', tg.x + tg.w / 2, 185, '#8cff3a', 1.2); sfx.perfect(); paint(tg.x + tg.w / 2, 310, 30, 300); }
+      tg.p += dt / 0.55; if (tg.p >= 1) { tg.done = true; tg.doneT = 0; GA.once('tag', { t: Math.round(G.t) }); lsSet('ga_tagged', '1'); trauma(0.2); shock(tx, ty, META.tag.fill); addNitro(25); addScore(500); bumpCombo(); crime(0.7); G.stats.tags++; if (tg.art) G.stats['st_' + tg.art]++; word(tg.art ? ART[tg.art].word : 'TAGGED!', tg.x + tg.w / 2, 185, '#8cff3a', 1.2); sfx.perfect(); paint(tg.x + tg.w / 2, 310, 30, 300); }
     }
   } else if (IN.spray && G.cans <= 0 && !(G.noAmmoT > 0)) { word('NO PAINT!', h.x + 60, GROUND - 240, '#aaaaaa', 0.7); G.noAmmoT = 1; }
   if (G.noAmmoT > 0) G.noAmmoT -= dt;
@@ -1694,9 +1705,9 @@ function updFoe(f, dt) {
   if (f.kind === 'rat') {
     const target = h.x + f.off;
     if (f.st === 'in') { f.x += (target - f.x) * Math.min(1, dt * 3.78); if (Math.abs(target - f.x) < 12) { f.st = 'ride'; f.t = 0; } }
-    else if (f.st === 'ride') { f.x = target + Math.sin(f.t * 3) * 10; if (f.t > (f.attacks ? 0.8 : 0.45) + (f.off > 300 ? 0.7 : 0)) { f.st = 'wind'; f.t = 0; f.low = (G.t > 25 || G.level > 1) && SR() < 0.35; startTele(f, f.low ? 'jump' : 'duck', Math.max(0.8, 1.1 - L * 0.06)); if (f.low) prompt('ratlow', 'LOW CHAIN: JUMP ▲'); else prompt('rat', 'CHAIN INCOMING: DUCK ▼ or PUNCH first'); } }
+    else if (f.st === 'ride') { f.x = target + Math.sin(f.t * 3) * 10; if (f.t > (f.attacks ? 0.8 : 0.45) + (f.off > 300 ? 0.7 : 0)) { f.st = 'wind'; f.t = 0; f.low = (G.t > 25 || G.level > 1) && SR() < 0.35; startTele(f, f.low ? 'jump' : 'duck', Math.max(0.8, 1.1 - L * 0.06) + (f.intro && !f.attacks ? 0.3 : 0)); if (f.low) prompt('ratlow', 'LOW CHAIN: JUMP ▲'); else prompt('rat', 'CHAIN INCOMING: DUCK ▼ or PUNCH first'); } }
     else if (f.st === 'wind') { const p = 1 - f.tele / f.teleMax; f.x = target + 40 * p * p; if (f.tele <= 0) { f.st = 'swing'; f.t = 0; sfx.whoosh(); f.whip = 0.18; } }
-    else if (f.st === 'swing') { if (f.t > 0.04 && !f.res) { f.res = true; const ok = f.low ? h.y > 45 : (ducking() && h.y < 30); if (ok) dodged(f.perfect); else hurt('chain'); } if (f.t > 0.32) { f.res = false; f.attacks++; f.st = f.attacks >= 3 ? 'out' : 'ride'; f.t = 0; } }
+    else if (f.st === 'swing') { if (f.t > 0.04 && !f.res) { f.res = true; const ok = f.low ? h.y > 45 : (ducking() && h.y < 30); if (ok) dodged(f.perfect); else hurt('chain'); } if (f.t > 0.32) { f.res = false; f.attacks++; f.st = f.attacks >= (f.intro ? 2 : 3) ? 'out' : 'ride'; f.t = 0; } }
     else if (f.st === 'stagger') { f.x += 150 * dt; if (f.t > 0.42) { f.st = 'ride'; f.t = 0; } }
     else if (f.st === 'out') { f.x += 480 * dt; if (f.x > VW + 300) f.gone = true; }
   }
@@ -2127,7 +2138,7 @@ function start(daily) {
   if (daily === true) mode = 'daily'; else if (daily === false) mode = 'normal';
   SR = mode === 'daily' ? seeded(daySeed) : Math.random;
   try { document.fonts && document.fonts.load('40px "' + META.tag.font + '"'); } catch (e) {}
-  reset(); applyUpgrades(); G.opener = pickOpener(); G.script = OPENERS[G.opener].map(e => e.slice()); G.spawnT = 99;
+  reset(); applyUpgrades(); G.opener = pickOpener(); lsSet('ga_runs', String((+lsGet('ga_runs') || 0) + 1)); G.script = OPENERS[G.opener].map(e => e.slice()); G.spawnT = 99;
   if (mode === 'story' && STORY[curMission]) setupMission(STORY[curMission]);
   else if (mode !== 'daily') { const d = startDistrict(); if (d) { G.district = G.prevDistrict = d; G.level = 1 + ROUTE.indexOf(d); G.darkCD = 8; } } G.running = true; intensity = 1; acc = 0; $('clipBox').classList.add('hidden'); recStop(false); recStart();
   titleEl.classList.add('hidden'); overEl.classList.add('hidden'); pauseEl.classList.add('hidden');
