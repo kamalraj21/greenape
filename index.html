@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b0614">
 <title>Greenape</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -234,7 +234,7 @@ const $ = id => document.getElementById(id);
 // Every event name starts with ga_ and carries game: 'greenape'. No page views, no autocapture,
 // no session recording, and never the player's tag text. Add ?debug=analytics to log events.
 const GA = (() => {
-  const CFG = { key: 'phc_qvT5xoz3HGiGB9ZUPyHTYr3Sq4skZRmHdCJeWZnkVXga', host: 'https://us.i.posthog.com', build: 'v10.4' };
+  const CFG = { key: 'phc_qvT5xoz3HGiGB9ZUPyHTYr3Sq4skZRmHdCJeWZnkVXga', host: 'https://us.i.posthog.com', build: 'v10.5' };
   const CAPS = { ga_hit: 25, ga_ping: 15, ga_error: 5, ga_ob: 10 };
   const debug = /[?&]debug=analytics\b/.test(location.search), counts = {}, queue = [];
   const off = /[?&]analytics=off\b/.test(location.search) || location.protocol === 'file:' || /^(localhost|127\.)/.test(location.hostname);
@@ -356,13 +356,40 @@ function glow(x, y, r, col, a = 1) { cx.globalAlpha = a; cx.drawImage(glowSprite
 let W = 0, H = 0, S = 1, VW = C.VWMIN, OY = 0, RS = 1;
 const Q = { max: Math.min(2, devicePixelRatio || 1), refl: true, rain: 130, fx: 480, ft: [], hi: true };
 RS = Q.max;
-function resize() { W = innerWidth; H = innerHeight; cv.width = Math.round(W * RS); cv.height = Math.round(H * RS); const vwMin = H > W ? (W >= 700 ? 900 : 700) : C.VWMIN; S = Math.min(H / C.VH, W / vwMin); VW = W / S; OY = (H / S - C.VH) * 0.42; makeCaches(); }
+// Size from the layout viewport, never innerWidth/innerHeight: on iPad (Safari and Chrome are both WebKit)
+// those shrink to the zoomed area if the page ever zooms, which cropped the game for good.
+function viewSize() { const d = document.documentElement; return [d.clientWidth || innerWidth, d.clientHeight || innerHeight]; }
+function resize() { [W, H] = viewSize(); cv.width = Math.round(W * RS); cv.height = Math.round(H * RS); const vwMin = H > W ? (W >= 700 ? 900 : 700) : C.VWMIN; S = Math.min(H / C.VH, W / vwMin); VW = W / S; OY = (H / S - C.VH) * 0.42; makeCaches(); }
 let roadGrad = null, vignette = null;
 function makeCaches() {
   roadGrad = cx.createLinearGradient(0, GROUND - 12, 0, GROUND + 160); roadGrad.addColorStop(0, '#2b2036'); roadGrad.addColorStop(1, '#120c19');
   vignette = cx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.78); vignette.addColorStop(0, 'rgba(0,0,0,0)'); vignette.addColorStop(1, 'rgba(5,2,12,0.55)');
 }
 addEventListener('resize', resize); resize();
+// ================= iPad zoom guard (P0) =================
+// WebKit ignores touch-action on the page for pinch and double-tap, so fast taps on A/B/X/Y
+// or a second finger near the stick could zoom the page mid-run. Block those gestures,
+// and if a zoom still slips through, snap back and pause so the run isn't lost.
+{
+  const meta = document.querySelector('meta[name=viewport]');
+  const BASE = meta.getAttribute('content');
+  const typing = t => t && t.closest && t.closest('input,textarea,select');
+  const scroller = t => t && t.closest && t.closest('.screen');
+  const stop = e => { if (e.cancelable) e.preventDefault(); };
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, stop, { passive: false }));
+  document.addEventListener('touchstart', e => { if (e.touches.length > 1 && !e.target.closest('button,label')) stop(e); }, { passive: false });
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.scale !== undefined && e.scale !== 1) || !scroller(e.target)) stop(e); }, { passive: false });
+  let lastEnd = 0;
+  document.addEventListener('touchend', e => { const now = e.timeStamp; if (now - lastEnd < 350 && !typing(e.target) && !e.target.closest('.screen button,.screen label')) stop(e); lastEnd = now; }, { passive: false });
+  document.addEventListener('dblclick', stop, { passive: false });
+  const vv = window.visualViewport;
+  if (vv) vv.addEventListener('resize', () => {
+    if (vv.scale <= 1.01) { resize(); return; }
+    meta.setAttribute('content', BASE.replace('maximum-scale=1', 'maximum-scale=1.01'));
+    requestAnimationFrame(() => { meta.setAttribute('content', BASE); resize(); });
+    setTimeout(() => { if (vv.scale > 1.01 && G && G.running && !G.paused) togglePause(true); }, 250);
+  });
+}
 function adapt(ms) {
   if (typeof RETRO !== 'undefined' && RETRO) return;
   Q.ft.push(ms); if (Q.ft.length < 45) return; const avg = Q.ft.reduce((a, b) => a + b) / Q.ft.length; Q.ft.length = 0;
@@ -2281,7 +2308,7 @@ $('menuBtn').addEventListener('click', toMenu); $('menuBtn2').addEventListener('
 pauseBtn.addEventListener('click', () => togglePause());
 $('howBtn').addEventListener('click', e => { const how = $('how'), open = how.classList.toggle('hidden'); e.currentTarget.setAttribute('aria-expanded', String(!open)); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.running && !G.paused) togglePause(true); if (AC) AC.suspend().catch(() => {}); } else if (AC && !G.paused) AC.resume().catch(() => {}); });
-window.__G = () => G; window.__IN = IN; window.__Q = Q;
+window.__G = () => G; window.__IN = IN; window.__Q = Q; window.__view = () => ({ W, H, RS });
 }
 </script>
 </body>
