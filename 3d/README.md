@@ -6,6 +6,10 @@ The 3D version of Greenape: ride, fight the gangs, dodge the police, tag walls a
 
 ## Play
 
+Live at https://kamalraj21.github.io/greenape/3d/
+
+To run it on your own computer:
+
 Serve the repo with any static web server and open `/3d/`:
 
 ```
@@ -50,4 +54,4 @@ Characters use one skinned mesh with 18 named bones. The full spec is in every c
 
 - More detailed Mama Grin, Chain Rat and Saint Gnash. The current models lost detail from their approved pictures.
 - Playtest: is another ride tempting, are the fights clear, do bosses feel special, is the difficulty right?
-- Decide where to release it. GitHub Pages or itch.io both work.
+- Decide whether to release it on itch.io as well.
