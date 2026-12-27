@@ -1,0 +1,3 @@
+import {NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-transform/extensions';import {prune,weld,quantize} from '@gltf-transform/functions';
+const D=new URL('..',import.meta.url).pathname,io=new NodeIO().registerExtensions(ALL_EXTENSIONS),d=await io.read(D+'astra/kit_raw.glb');for(const m of d.getRoot().listMaterials())m.dispose();for(const t of d.getRoot().listTextures())t.dispose();for(const m of d.getRoot().listMeshes())for(const p of m.listPrimitives())p.setAttribute('TANGENT',null);
+await d.transform(weld(),prune({keepAttributes:true}),quantize({pattern:/^(NORMAL|TEXCOORD_0)$/}));await io.write(D+'web/arms.glb',d);

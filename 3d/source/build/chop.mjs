@@ -1,0 +1,5 @@
+// Astra's chopper for the web: textures live in tex/, so drop them here; make a lighter copy for phones.
+import {NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-transform/extensions';import {prune,weld,simplify,quantize} from '@gltf-transform/functions';import {MeshoptSimplifier as S} from 'meshoptimizer';
+await S.ready;const D=new URL('..',import.meta.url).pathname,io=new NodeIO().registerExtensions(ALL_EXTENSIONS);
+for(const [out,ratio,error] of [['chop_hi',1,0],['chop_lo',.42,.004]]){const d=await io.read(D+'astra/raw.glb');for(const m of d.getRoot().listMaterials())m.dispose();for(const t of d.getRoot().listTextures())t.dispose();for(const m of d.getRoot().listMeshes())for(const p of m.listPrimitives())p.setAttribute('TANGENT',null);
+await d.transform(weld());if(ratio<1)await d.transform(simplify({simplifier:S,ratio,error}));await d.transform(prune({keepAttributes:true}),quantize({pattern:/^(NORMAL|TEXCOORD_0)$/}));let n=0;for(const m of d.getRoot().listMeshes())for(const p of m.listPrimitives())n+=p.getIndices().getCount()/3;await io.write(D+`web/${out}.glb`,d);console.log(out,n);}

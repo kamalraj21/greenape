@@ -1,0 +1,17 @@
+Greenape 3D: Night Run
+Game, character and graffiti: Kamal Raj. Bikes, cash van, police car, weapons and street props modelled for this game with ChatGPT and Blender. Officer Kickback modelled with ChatGPT and Blender from a design by Kamal Raj. Gang riders and bosses modelled the same way from the Greenape side-scroller art.
+
+Car model: "Car Concept" by Eric Chadwick, (c) 2024 Darmstadt Graphics Group GmbH, Creative Commons Attribution 4.0
+https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
+Changes: interior and badges removed, geometry simplified, repainted as traffic and parked cars.
+
+CC0 (public domain), via the zuujis-cc0 mirrors on GitHub:
+Poly Haven: modular urban apartments facade, modular fire escape, roller shutter door, worn brick wall, peeling painted wall, brown leather, denim fabric 03
+ambientCG: Asphalt 025 C
+OpenGameArt: Funky Hip Hop Lofi Jam, Sirens and Alarm Noise, TinySized SFX (air spray), Monkey Sounds
+
+Engine: three.js, MIT licence (lib/THREE-LICENSE.txt)
+Fonts: Permanent Marker (Apache 2.0), Barlow Condensed (SIL Open Font Licence)
+
+Greenape character
+Original character design for this game. Base 3D mesh made with Meshy AI (https://www.meshy.ai), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Reduced, re-textured, rigged and fitted with a vest patch for this game.

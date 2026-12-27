@@ -1,0 +1,5 @@
+import {NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-transform/extensions';import {prune,weld,simplify} from '@gltf-transform/functions';import {MeshoptSimplifier as S} from 'meshoptimizer';
+await S.ready;const D=new URL('..',import.meta.url).pathname,io=new NodeIO().registerExtensions(ALL_EXTENSIONS),f=process.argv[2];
+for(const [t,ratio] of [['hi',1],['lo',.5]]){const d=await io.read(`/tmp/${f}_full.glb`);await d.transform(weld());if(ratio<1)await d.transform(simplify({simplifier:S,ratio,error:.004}));await d.transform(prune({keepAttributes:true}));await io.write(D+`web/${f}_${t}.glb`,d);const p=d.getRoot().listMeshes()[0].listPrimitives()[0];console.log(t,p.getIndices().getCount()/3,p.listSemantics());}
+// the old hand-made cop is no longer needed
+if(f==='kick'){const g=await io.read(D+'web/gang.glb');for(const n of g.getRoot().listNodes())if(/^cop_/.test(n.getName())){console.log('drop',n.getName());n.dispose();}await g.transform(prune({keepAttributes:true,keepLeaves:true}));await io.write(D+'web/gang.glb',g);}
