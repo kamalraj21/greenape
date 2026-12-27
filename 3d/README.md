@@ -35,6 +35,7 @@ Then visit http://localhost:8000/3d/. Opening the file directly will not work, b
 | `js/game.js` | Loading, riding, police, scoring, cameras and the main loop |
 | `js/hero.js` | Every rider: skeleton, poses, bikes, weapons and cars |
 | `js/fight.js` | Gangs, strikes, crates, carts and roadblocks |
+| `js/beat.js` | The rhythm: what turns up next, and the quick tags |
 | `js/jobs.js` | Bounties with bosses, ambushes and the cash van |
 | `js/world.js` | The city, signs, ramps and gang props |
 | `js/cult.js` | Gang names, colours, symbols and lines |

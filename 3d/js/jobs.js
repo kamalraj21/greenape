@@ -22,7 +22,7 @@ export function makeJobs({ G, F, fight, track, traffic, scene, snd, mix, add, po
     else { J.job.need = 6; J.job.len = 55; pop('Ambush! Drop 6', '#ff5a4a', true); F.next = 0; }
   }
   function boss() { const e = fight.spawn(J.job.k, -26, true); if (!e) return; e.boss = true; e.hp = J.job.hp; e.rig.g.scale.multiplyScalar(1.2); J.job.e = e; if (J.job.hp === J.job.max) fight.say(e, BOSS[e.k].line, 2.2, true); }
-  function win(n, why) { const j = J.job; J.job = null; J.done++; J.wait = 13; G.jobs++; G.mult = 1 + G.tags + G.jobs; G.bag += n; pop(`${why} +${n}`, '#7dff3a', true); snd.win(); G.flash = .7; buzz([50, 40, 90]); fight.fill(30); }
+  function win(n, why) { const j = J.job; J.job = null; J.done++; J.wait = 13; G.jobs++; G.mult = 1 + G.tags + G.jobs + (G.qm || 0); G.bag += n; pop(`${why} +${n}`, '#7dff3a', true); snd.win(); G.flash = .7; buzz([50, 40, 90]); fight.fill(30); }
   function fail(why) { J.job = null; J.wait = 10; pop(why, '#cfe6ff'); }
   J.hitVan = n => {
     if (!v.on || v.st !== 'run') return; v.hp -= n; v.flash = 1; v.sway = .3 * Math.sign(v.x - G.x || 1); v.open = clamp(1 - v.hp / 8); track.at(v.s - 2.2, v.x, T1, 1.4); for (let i = 0; i < 12; i++) { const k = rnd(.7, 1); mix.emit(T1, T2.set(rnd(-3, 3), rnd(2, 6), rnd(-3, 3)).add(vel(new V(), v.v * .8)).clone(), { life: rnd(.7, 1.4), size: rnd(.10, .2), grav: 5, floor: 1, r: .8 * k, g: .74 * k, b: .52 * k, k: 2, spin: 8 }); }

@@ -172,6 +172,8 @@ export function buildWorld(scene, track, A, Q) {
   }
   W.smash = { cart: [.052, .225, .405, .575, .715, .905].map((f, i) => ({ s: f * L, x: i % 2 ? 4.4 : -4.4 })), block: [.112, .285, .445, .625, .80].map((f, i) => ({ s: f * L, x: i % 2 ? -3.6 : 3.6 })) };
   W.parked = W.parked.filter(p => ![...W.smash.cart, ...W.smash.block].some(o => Math.sign(o.x) === p.side && Math.abs(track.delta(o.s, p.s)) < 5.5));
+  W.quick = []; { let i = 0; for (const f of [.018, .075, .185, .228, .36, .41, .545, .60, .70, .755, .875, .93]) { const side = i++ % 2 ? 1 : -1, s0 = f * L, s = (Math.round(s0 / 22 - (side > 0 ? .5 : 0)) + (side > 0 ? .5 : 0)) * 22; if ([...spots, hide].some(w => Math.abs(track.delta(w.s, s)) < 17)) continue; W.quick.push({ s, side }); } }
+  W.parked = W.parked.filter(p => !W.quick.some(o => o.side === p.side && track.delta(p.s, o.s) > -13 && track.delta(p.s, o.s) < 4));
   for (let i = 0; i < 9; i++) W.steam.push({ s: (i + .5) / 9 * L, x: (r() - .5) * 6 });
   for (const f of [.058, .205, .245, .385, .56, .735, .895]) W.ramps.push({ s: f * L, x: (r() - .5) * 4 });
 
