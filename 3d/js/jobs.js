@@ -21,7 +21,7 @@ export function makeJobs({ G, F, fight, track, traffic, scene, snd, mix, add, po
     else if (type === 'van') { Object.assign(v, { on: true, s: track.wrap(G.s + 75), x: G.x > 0 ? -1.4 : 1.4, v: 20, hp: 8, tt: 0, open: 0, spin: 0, sv: 0, y: 0, vy: 0, roll: 0, st: 'run' }); pop('Rob the cash van', '#ffcf5a', true); }
     else { J.job.need = 6; J.job.len = 55; pop('Ambush! Drop 6', '#ff5a4a', true); F.next = 0; }
   }
-  function boss() { const e = fight.spawn(J.job.k, -26, true); if (!e) return; e.boss = true; e.hp = J.job.hp; e.rig.g.scale.multiplyScalar(1.2); J.job.e = e; if (J.job.hp === J.job.max) fight.say(e, BOSS[e.k].line, 2.2, true); }
+  function boss() { const e = fight.spawn(J.job.k, -26, true); if (!e) return; e.boss = true; e.hp = J.job.hp; e.rig.g.scale.multiplyScalar(1.2); J.job.e = e; if (J.job.hp === J.job.max) { fight.say(e, BOSS[e.k].line, 2.2, true); setTimeout(() => J.onBoss?.(), 3200); } }
   function win(n, why) { const j = J.job; J.job = null; J.done++; J.wait = 13; G.jobs++; G.mult = 1 + G.tags + G.jobs + (G.qm || 0); G.bag += n; pop(`${why} +${n}`, '#7dff3a', true); snd.win(); G.flash = .7; buzz([50, 40, 90]); fight.fill(30); }
   function fail(why) { J.job = null; J.wait = 10; pop(why, '#cfe6ff'); }
   J.hitVan = n => {

@@ -111,7 +111,8 @@ export function makeHero(A, Q, opts = {}) {
     whirl: [[0, .22, .50, .05, .1, 1, .1, 0, 1, .1], [1, .22, .50, .05, .1, 1, .1, 0, 1, .1]],
     lash: [[0, .22, .52, -.10, .1, 1, 0, 0, 1, 0], [.35, 'T'], [.7, 'T'], [1, .15, -.1, .4, 0, 0, 1, 0, 1, 0]],
     roar: [[0, .34, .42, .10, .75, .9, .1, .3, 1, .2], [1, .34, .42, .10, .75, .9, .1, .3, 1, .2]],
-    aim: [[0, 'T'], [1, 'T']], raise: [[0, .25, .50, .02, .15, 1, .1, .1, 1, 0], [1, .25, .50, .02, .15, 1, .1, .1, 1, 0]]
+    aim: [[0, 'T'], [1, 'T']], cool: [[0, .10, -.66, .34, -.1, -.35, 1, -.3, 1, .3], [1, .10, -.66, .34, -.1, -.35, 1, -.3, 1, .3]], pump: [[0, .30, .16, .16, .1, 1, .15, 0, .1, 1], [1, .26, .66, .06, .1, 1, .05, 0, .1, 1]], point: [[0, .20, .10, .30, .3, .3, 1, 0, 1, 0], [.3, .36, .10, .70, .35, .05, 1, 0, 1, 0], [.8, .36, .10, .70, .35, .05, 1, 0, 1, 0], [1, .2, 0, .4, 0, 0, 1, 0, 1, 0]], shrug: [[0, .30, -.10, .30, .5, .4, .8, 0, 1, 0], [.4, .52, .12, .22, .9, .55, .3, -.3, 1, 0], [.7, .52, .12, .22, .9, .55, .3, -.3, 1, 0], [1, .2, -.1, .4, 0, 0, 1, 0, 1, 0]], chest: [[0, .50, .20, .30, .3, .8, .5, 0, .2, 1], [1, -.12, -.14, .40, -.9, .3, .3, 0, .2, 1]],
+    raise: [[0, .25, .50, .02, .15, 1, .1, .1, 1, 0], [1, .25, .50, .02, .15, 1, .1, .1, 1, 0]]
   };
   const aP = new V(), aZ = new V(), aB = new V(), bP = new V(), bZ = new V(), bB = new V();
   function keyAt(kf, s, P, Z, Bv) { if (kf[1] === 'T') { P.copy(S.actDir).multiplyScalar(.80); Z.copy(S.actDir); Bv.set(0, 1, 0); } else { P.set(kf[1] * s, kf[2], kf[3]); Z.set(kf[4] * s, kf[5], kf[6]); Bv.set(kf[7] * s, kf[8], kf[9]); } }
@@ -125,8 +126,8 @@ export function makeHero(A, Q, opts = {}) {
   function seat() { body.matrixAutoUpdate = true; body.position.set(0, 0, 0); body.quaternion.identity(); body.scale.setScalar(1); S.rag = S.both = false; S.act = null; S.kick = 0; }
   function pose(dt) {
     S.t += dt; const br = Math.sin(S.t * 2.1) * .012;
-    e.set(S.pitch + br + (S.duck || 0) * .62, S.yaw, S.roll, 'YXZ'); chestQ.setFromEuler(e); steerQ.setFromAxisAngle(AXIS, S.steer); front.quaternion.copy(steerQ);
-    bones[1].quaternion.copy(chestQ); if (neo) { bones[0].position.copy(neo.ROOT); bones[0].quaternion.copy(neo.RQ); bones[1].position.copy(WAI); bones[1].quaternion.multiply(neo.CL); } bones[2].position.copy(NEK).sub(WAI).applyQuaternion(chestQ).add(WAI); e.set(-(S.pitch + (S.duck || 0) * .4) * .7 - (neo ? S.open * .10 : 0), S.look, -S.roll * .5, 'YXZ'); bones[2].quaternion.copy(chestQ).multiply(headQ.setFromEuler(e)); if (neo) bones[2].quaternion.multiply(neo.HL);
+    e.set(S.pitch + br + (S.nod || 0) * .28 + (S.duck || 0) * .62, S.yaw, S.roll, 'YXZ'); chestQ.setFromEuler(e); steerQ.setFromAxisAngle(AXIS, S.steer); front.quaternion.copy(steerQ);
+    bones[1].quaternion.copy(chestQ); if (neo) { bones[0].position.copy(neo.ROOT); bones[0].quaternion.copy(neo.RQ); bones[1].position.copy(WAI); bones[1].quaternion.multiply(neo.CL); } bones[2].position.copy(NEK).sub(WAI).applyQuaternion(chestQ).add(WAI); e.set((S.nod || 0) - (S.pitch + (S.duck || 0) * .4) * .7 - (neo ? S.open * .10 : 0), S.look, -S.roll * .5, 'YXZ'); bones[2].quaternion.copy(chestQ).multiply(headQ.setFromEuler(e)); if (neo) bones[2].quaternion.multiply(neo.HL);
     { S.talk = Math.max(0, S.talk - dt); const want = S.talk > 0 ? .25 + .6 * Math.abs(Math.sin(S.t * 13) * Math.sin(S.t * 7.3 + 1)) : S.jaw; S.open = damp(S.open, want, 22, dt); const hd = bones[2]; bones[9].position.copy(JW).sub(NK0).applyQuaternion(hd.quaternion).add(hd.position); bones[9].quaternion.copy(hd.quaternion).multiply(tq.setFromAxisAngle(XAX, S.open * (gang ? .42 : .30))); bones[9].scale.setScalar(S.fp ? .001 : 1);
       if (gum) { gum.visible = S.gum > .02 && !S.fp; if (gum.visible) { const r = .012 + .072 * S.gum; gum.position.copy(MOUTH).sub(NK0); gum.position.z += r * .8; gum.position.applyQuaternion(hd.quaternion).add(hd.position); gum.scale.set(r, r * (1 + Math.sin(S.t * 9) * .03), r); } } }
     bones[2].scale.setScalar(S.fp ? .001 : 1); if (!gang) life.uHead.value.setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(bones[2].quaternion));

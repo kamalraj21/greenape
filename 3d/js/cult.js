@@ -6,7 +6,7 @@ export const CULT = {
   hyena: { name: 'The Grin', col: '#f08a24', cloth: '#17120d', bike: '#b8ad98', lines: ['Smile for the Grin!', 'Why so green?', 'Heh heh heh heh.'], pitch: 330 },
   cop: { name: 'Officer Kickback', col: '#e3b34a', cloth: '#0d1730', bike: '#d5dae2', lines: [], pitch: 170 }
 };
-export const APE = { ko: ['Ook.', 'Nap time.', 'Too slow.', 'Mind the paint.', 'Next!'], paid: 'Keep the change.' };
+export const APE = { paid: 'Keep the change.' };
 const cache = {};
 // Square emblem, transparent, one colour: reads as a silhouette at a distance.
 export function emblem(k) {

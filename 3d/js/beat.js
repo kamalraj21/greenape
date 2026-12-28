@@ -49,7 +49,7 @@ export function makeBeats({ A, G, F, fight, track, traffic, W, scene, snd, mix, 
       track.at(G.s + .5, G.x + q.side * .7, T1, 1.75 + G.y); q.g.getWorldPosition(T2); T2.y += 1.5; T2.sub(T1); const c = COL[q.i % COL.length]; for (let i = 0; i < 3; i++) mix.emit(T1, T2.clone().multiplyScalar(2.6).add(new V(rnd(-1, 1), rnd(-.6, .8), rnd(-1, 1))), { life: .36, size: .06, grow: 1.4, r: c.r, g: c.g, b: c.b, a: .4, k: 1 }); }
   }
   const COL = ['#7dff3a', '#6dff2f', '#ffb21a', '#cfe6ff', '#ff3b30'].map(c => new THREE.Color(c));
-  B.spray = () => { const q = G.quick; if (!q || q.done) return false; q.done = true; q.ghost.visible = false; q.dn.visible = true; B.on = q; B.sp = .5; G.quick = null; G.qn++; G.nitro = Math.min(100, G.nitro + 14); fight.fill(8); snd.tone(500, 1500, .12, 'triangle', .1); snd.coin(G.qn); buzz(25);
+  B.spray = () => { const q = G.quick; if (!q || q.done) return false; q.done = true; q.ghost.visible = false; q.dn.visible = true; B.on = q; B.sp = .5; G.quick = null; G.qn++; G.nitro = Math.min(100, G.nitro + 14); fight.fill(8); snd.tone(500, 1500, .12, 'triangle', .1); snd.coin(G.qn); buzz(25); B.onTag?.();
     if (G.qn % 3 === 0) { G.qm++; G.mult++; pop(`3 quick tags! ×${G.mult}`, '#7dff3a', true); score(60); snd.win(); } else { score(40); pop(`Quick tag ${G.qn % 3}/3`, '#7dff3a'); } return true; };
   B.tags = tags; B.ramp = ramp; return B;
 }
