@@ -37,6 +37,7 @@ Then visit http://localhost:8000/3d/. Opening the file directly will not work, b
 | `js/fight.js` | Gangs, strikes, crates, carts and roadblocks |
 | `js/beat.js` | The rhythm: what turns up next, and the quick tags |
 | `js/swag.js` | Attitude: style rank, taunts, wheelies, comic hit words, one-liners and the beat |
+| `js/body.js` | Motion: springs for bodies, bikes and cars, and the keyframes for each punch, swing and throw |
 | `js/jobs.js` | Bounties with bosses, ambushes and the cash van |
 | `js/world.js` | The city, signs, ramps and gang props |
 | `js/cult.js` | Gang names, colours, symbols and lines |
