@@ -5,10 +5,13 @@ Car model: "Car Concept" by Eric Chadwick, (c) 2024 Darmstadt Graphics Group Gmb
 https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
 Changes: interior and badges removed, geometry simplified, repainted as traffic and parked cars.
 
+Music: Cruise, Fight and Rage, instrumentals made with Suno for this game.
+
 CC0 (public domain), via the zuujis-cc0 mirrors on GitHub:
 Poly Haven: modular urban apartments facade, modular fire escape, roller shutter door, worn brick wall, peeling painted wall, brown leather, denim fabric 03
 ambientCG: Asphalt 025 C
-OpenGameArt: Funky Hip Hop Lofi Jam, Sirens and Alarm Noise, TinySized SFX (air spray), Monkey Sounds
+OpenGameArt: Sirens and Alarm Noise, TinySized SFX (air spray), Monkey Sounds
+Action sounds are layered from these CC0 recordings: Kenney Impact Sounds and Sci-fi Sounds, Gorilla roar by J0ck0 (freesound 397054), Crash and Naval Battle sets by qubodup, Car Sound Effects Pack, rubberduck's CC0 packs (chains, glass, water), Mechanical Sounds, 58 Random Sound Effects (chain rattle), MM Retro Arcade Sounds (skid)
 
 Engine: three.js, MIT licence (lib/THREE-LICENSE.txt)
 Fonts: Permanent Marker (Apache 2.0), Barlow Condensed (SIL Open Font Licence)
