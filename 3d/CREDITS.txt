@@ -5,7 +5,7 @@ Car model: "Car Concept" by Eric Chadwick, (c) 2024 Darmstadt Graphics Group Gmb
 https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
 Changes: interior and badges removed, geometry simplified, repainted as traffic and parked cars.
 
-Music: "Night Run", an original theme made for this game.
+Music: Cruise, Fight and Rage, instrumentals made with Suno for this game.
 
 CC0 (public domain), via the zuujis-cc0 mirrors on GitHub:
 Poly Haven: modular urban apartments facade, modular fire escape, roller shutter door, worn brick wall, peeling painted wall, brown leather, denim fabric 03
