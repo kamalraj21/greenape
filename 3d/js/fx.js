@@ -17,8 +17,8 @@ export class Pipeline {
         c=vec3(texture2D(tDiffuse,u+d*ca).r,texture2D(tDiffuse,u).g,texture2D(tDiffuse,u-d*ca).b);
         if(uBlur>.02){ vec3 s=c; float w=1.; for(int i=1;i<7;i++){ float k=float(i)/6.; s+=texture2D(tDiffuse,u-d*k*.10*uBlur*smoothstep(.12,.7,r)).rgb; w+=1.; } c=s/w; }
         { vec3 s=vec3(0.); for(int i=-7;i<=7;i++){ float k=float(i)/7.; s+=texture2D(tB,u+vec2(k*.21,0.)).rgb*exp(-k*k*3.2); } c+=max(s/7.-.09,0.)*vec3(.42,.62,1.25)*.11; }
-        c*=1.68; c=aces(c); float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,1.05); c=mix(c,c*vec3(.95,1.,1.08)+vec3(.0,.002,.010),1.-l);
-        c*=1.-.42*smoothstep(.35,.95,r); c=mix(c,vec3(.75,.02,.05),uHurt*.55*smoothstep(.2,.8,r)); c*=1.-uFade; if(uImp>.5){ float q=dot(c,vec3(.3,.59,.11)); c=mix(vec3(.012,.004,.03),mix(vec3(.75,.02,.28),vec3(1.,.86,.16),step(.34,q)),step(.085,q)); }
+        c*=1.86; c=aces(c); float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,1.05); c=mix(c,c*vec3(.92,1.015,1.08)+vec3(.0,.004,.010),1.-l); c=mix(c,c*vec3(1.07,1.,.88),smoothstep(.38,.92,l)); c=mix(c,c*c*(3.-2.*c),.14);
+        c*=1.-.42*smoothstep(.35,.95,r); c=mix(c,vec3(.75,.02,.05),uHurt*.36*smoothstep(.2,.8,r)); c*=1.-uFade; if(uImp>.5){ float q=dot(c,vec3(.3,.59,.11)); c=mix(vec3(.012,.004,.03),mix(vec3(.75,.02,.28),vec3(1.,.86,.16),step(.34,q)),step(.085,q)); }
         c=pow(max(c,0.),vec3(1./2.2)); c+=(fract(sin(dot(u*913.+uT,vec2(12.98,78.2)))*43758.5)-.5)*.022; gl_FragColor=vec4(c,1.); }` })); this.comp.addPass(this.grade); this.grade.material.uniforms.tB.value = this.bloom.renderTargetsHorizontal[2].texture; }
   size(w, h, pr) { this.r.setPixelRatio(pr); this.r.setSize(w, h, false); this.comp.setPixelRatio(pr); this.comp.setSize(w, h); this.bloom.setSize(w * pr * .5, h * pr * .5); const k = this.Q.refl; this.ref.setSize(Math.max(8, w * pr * k | 0), Math.max(8, h * pr * k | 0)); }
   reflect() {

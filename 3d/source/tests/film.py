@@ -7,7 +7,7 @@ F0="play();G.runs=9;run(150);"+cl+"G.s=track.L*.36;G.x=0;G.y=0;run(40);G.s=track
 E=lambda k,hp=9:f"const e=fight.spawn('{k}',.6);e.x=G.x+2.0;e.side=1;e.cd=99;e.hp={hp};e.open=5;e.hits=0;run(14);"
 M={'punch':E('rat')+"F.n=0;keys.e=1;run(1);keys.e=0;",'hook':E('boar')+"F.comboT=3;F.n=1;keys.e=1;run(1);keys.e=0;",'slam':E('hyena')+"F.comboT=3;F.n=2;keys.e=1;run(1);keys.e=0;",
 'ko':E('rat',1)+"F.comboT=3;F.n=2;keys.e=1;run(1);keys.e=0;",'kick':E('boar')+"keys.k=1;run(1);keys.k=0;",'bat':"fight.arm('bat');"+E('hyena')+"keys.e=1;run(1);keys.e=0;",
-'hurt':E('rat')+"GA.hurt('Whipped!',1);",'nitro':"keys.n=1;",'traffic':"const t=traffic[0];t.s=track.wrap(G.s+5.5);t.x=2.2;t.v=8;t.hit=false;t.dir=1;run(1);fight.fling(t);",
+'hurt':E('rat')+"GA.hurt('Whipped!',1);",'lash':"fight.arm('chain');"+E('hyena')+"keys.e=1;run(1);keys.e=0;",'ratlash':"const e=fight.spawn('rat',1.3);e.x=G.x+2.3;e.side=1;e.cd=0;e.hp=9;run(10);for(let i=0;i<200&&e.st!=='hit';i++)run(1);",'splash':"for(let i=0;i<900;i++){run(1);if(G.inW&&G.splT>.43)break}",'nitro':"keys.n=1;",'traffic':"const t=traffic[0];t.s=track.wrap(G.s+5.5);t.x=2.2;t.v=8;t.hit=false;t.dir=1;run(1);fight.fling(t);",
 'wreck':"const q=cops[0];GA.spawnCop(q);q.s=track.wrap(G.s+3);q.x=G.x+2.6;GA.wreck(q);",'copram':"const q=cops[0];GA.spawnCop(q);q.s=track.wrap(G.s-1);q.x=G.x+3.6;q.st='aim';q.tt=.5;"}
 J=[]
 CAM="""const V=cam.position.constructor;const p=track.at(G.s,G.x,new V()),q=track.at(G.s+2,G.x,new V()).sub(track.at(G.s,G.x,new V())).normalize(),r=new V(-q.z,0,q.x);const c='%s';

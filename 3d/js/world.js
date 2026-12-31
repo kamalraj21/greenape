@@ -167,15 +167,15 @@ export function buildWorld(scene, track, A, Q) {
     m.setPosition(h.clone().setY(3.2)); put('cone', m, { ch: chunkOf(s) }); addLight(h.clone().setY(5.6), new C('#ff9a4a'), 26, 15);
   }
   for (let i = 0; i < Math.floor(L / 7.5); i++) for (const side of [1, -1]) {
-    const s = i * 7.5 + 2, near = [...spots, hide].some(w => w.side === side && Math.abs(track.delta(s, w.s)) < 13); if (near || r() < .62) continue;
-    const col = pick([[.5, .5, .52], [.03, .03, .035], [.12, .03, .025], [.03, .05, .10], [.20, .17, .12], [.05, .08, .09], [.25, .25, .27]]); W.parked.push({ s, x: side * 6.35, side, col, rot: (r() - .5) * .05 + (side > 0 ? 0 : Math.PI) });
+    const s = i * 7.5 + 2, near = [...spots, hide].some(w => w.side === side && Math.abs(track.delta(s, w.s)) < 13); if (near || r() < .80) continue;
+    const col = pick([[.5, .5, .52], [.03, .03, .035], [.12, .03, .025], [.03, .05, .10], [.20, .17, .12], [.05, .08, .09], [.25, .25, .27]]); W.parked.push({ s, x: side * 8.95, side, col, rot: (r() - .5) * .05 + (side > 0 ? 0 : Math.PI) });
   }
-  W.smash = { cart: [.052, .225, .405, .575, .715, .905].map((f, i) => ({ s: f * L, x: i % 2 ? 4.4 : -4.4 })), block: [.112, .285, .445, .625, .80].map((f, i) => ({ s: f * L, x: i % 2 ? -3.6 : 3.6 })) };
+  W.smash = { cart: [.225, .575, .905].map((f, i) => ({ s: f * L, x: i % 2 ? 6.3 : -6.3 })), block: [] };
   W.parked = W.parked.filter(p => ![...W.smash.cart, ...W.smash.block].some(o => Math.sign(o.x) === p.side && Math.abs(track.delta(o.s, p.s)) < 5.5));
-  W.quick = []; { let i = 0; for (const f of [.018, .075, .185, .228, .36, .41, .545, .60, .70, .755, .875, .93]) { const side = i++ % 2 ? 1 : -1, s0 = f * L, s = (Math.round(s0 / 22 - (side > 0 ? .5 : 0)) + (side > 0 ? .5 : 0)) * 22; if ([...spots, hide].some(w => Math.abs(track.delta(w.s, s)) < 17)) continue; W.quick.push({ s, side }); } }
+  W.quick = []; { let i = 0; for (const f of [.075, .21, .385, .56, .735, .89]) { const side = i++ % 2 ? 1 : -1, s0 = f * L, s = (Math.round(s0 / 22 - (side > 0 ? .5 : 0)) + (side > 0 ? .5 : 0)) * 22; if ([...spots, hide].some(w => Math.abs(track.delta(w.s, s)) < 17)) continue; W.quick.push({ s, side }); } }
   W.parked = W.parked.filter(p => !W.quick.some(o => o.side === p.side && track.delta(p.s, o.s) > -13 && track.delta(p.s, o.s) < 4));
   for (let i = 0; i < 9; i++) W.steam.push({ s: (i + .5) / 9 * L, x: (r() - .5) * 6 });
-  for (const f of [.058, .205, .245, .385, .56, .735, .895]) W.ramps.push({ s: f * L, x: (r() - .5) * 4 });
+  for (const f of [.17, .43, .70]) W.ramps.push({ s: f * L, x: (r() - .5) * 4 });
 
   // ---- bake neon onto a point with a normal
   const grid = new Map(), G = 12, key = (x, z) => x + ',' + z;
@@ -279,22 +279,25 @@ export function buildWorld(scene, track, A, Q) {
 }
 
 // Wet asphalt / paving: scanned surface, painted lines, puddles, rain ripples and a real planar reflection.
-function roadMaterial(A, W, walk) {
+const PN = 512, PM = 48; let pud = null;
+function puddles() { if (pud) return pud; const R = rng(77), f = new Float32Array(PN * PN); for (const [cells, w] of [[10, .62], [40, .28], [140, .10]]) { const g = new Float32Array(cells * cells); for (let i = 0; i < g.length; i++) g[i] = R(); for (let y = 0; y < PN; y++) for (let x = 0; x < PN; x++) { const u = x / PN * cells, v = y / PN * cells, i = Math.floor(u), j = Math.floor(v), a = (u - i) ** 2 * (3 - 2 * (u - i)), b = (v - j) ** 2 * (3 - 2 * (v - j)), q = (p, k) => g[(k % cells) * cells + p % cells]; f[y * PN + x] += w * lerp(lerp(q(i, j), q(i + 1, j), a), lerp(q(i, j + 1), q(i + 1, j + 1), a), b); } } const d = new Uint8Array(PN * PN * 4); for (let i = 0; i < f.length; i++) { d[i * 4] = Math.round(clamp((f[i] - .3) / .4) * 255); d[i * 4 + 3] = 255; } const t = new THREE.DataTexture(d, PN, PN); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
+  const wet = (x, z, ax) => { const i = Math.floor(((x / PM) % 1 + 1) % 1 * PN), j = Math.floor(((z / PM) % 1 + 1) % 1 * PN); return clamp((d[(j * PN + i) * 4] / 255 * .4 + .3 + Math.exp(-((ax - 3.4) ** 2) * 1.3) * .05 - .50) / .085); }; return pud = { t, wet }; }
+function roadMaterial(A, W, walk) { const PU = puddles(); W.wet = PU.wet;
   const m = new THREE.MeshStandardMaterial({ map: A.road_c, normalMap: A.road_n, roughnessMap: A.road_r, roughness: 1, color: walk ? '#b9b4b4' : '#8f8f98', envMapIntensity: .35 }); m.normalScale.set(1.1, 1.1);
-  m.userData.u = { uRef: { value: null }, uRefM: { value: new THREE.Matrix4() }, uT: W.time, uRain: { value: 1 }, uRefK: { value: 1 } };
+  m.userData.u = { uRef: { value: null }, uRefM: { value: new THREE.Matrix4() }, uT: W.time, uRain: { value: 1 }, uRefK: { value: 1 }, uPud: { value: PU.t } };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, m.userData.u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aL; attribute vec2 aS; varying vec3 vL; varying vec2 vS; varying vec4 vR; varying vec3 vW; uniform mat4 uRefM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=aL; vS=aS; vec4 w0=modelMatrix*vec4(position,1.); vW=w0.xyz; vR=uRefM*w0;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vL; varying vec2 vS; varying vec4 vR; varying vec3 vW; uniform sampler2D uRef; uniform float uT,uRain,uRefK; float gWet; vec2 gRip;
+      varying vec3 vL; varying vec2 vS; varying vec4 vR; varying vec3 vW; uniform sampler2D uRef; uniform sampler2D uPud; uniform float uT,uRain,uRefK; float gWet; vec2 gRip;
       float hh(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
       float nn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+1.),f.x),f.y); }
       vec2 rip(vec2 p){ vec2 o=vec2(0.); for(int k=0;k<2;k++){ vec2 g=p*(k==0?2.3:3.1)+float(k)*7.7; vec2 i=floor(g),f=fract(g)-.5; float h=hh(i+float(k)); float t=fract(uT*1.35+h); vec2 c=(vec2(hh(i+3.),hh(i+9.))-.5)*.5; vec2 d=f-c; float r=length(d); float w=sin((r-t*.42)*62.)*smoothstep(.09,.0,abs(r-t*.42))*(1.-t); o+=d/(r+.001)*w; } return o; }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-      { float n=nn(vW.xz*.21)*.62+nn(vW.xz*.83)*.28+nn(vW.xz*2.9)*.10; ${walk ? 'gWet=.35+.5*smoothstep(.52,.62,n);' : 'float rut=exp(-pow(abs(abs(vS.x)-2.6)-.0,2.)*1.3)*.05+smoothstep(6.4,7.5,abs(vS.x))*.12; gWet=.30+.70*smoothstep(.50,.585,n+rut);'}
+      { float n=texture2D(uPud,vW.xz/48.).r*.4+.3; ${walk ? 'gWet=.35+.5*smoothstep(.52,.62,n);' : 'float rut=exp(-pow(abs(abs(vS.x)-3.4)-.0,2.)*1.3)*.05+smoothstep(9.,10.1,abs(vS.x))*.12; gWet=.30+.70*smoothstep(.50,.585,n+rut);'}
         gRip=gWet>.8?rip(vW.xz)*uRain:vec2(0.);
         ${walk ? `vec2 sl=vec2(vS.x,vS.y)/1.75; vec2 f=abs(fract(sl)-.5); float j=smoothstep(.485,.497,max(f.x,f.y)); diffuseColor.rgb*=mix(.92+.2*hh(floor(sl)),.35,j);`
-        : `float ax=abs(vS.x), wear=.45+.55*smoothstep(.25,.6,nn(vW.xz*3.7)); float ln=smoothstep(.09,.07,abs(ax-.16))*1. ; float ds=smoothstep(.08,.06,abs(ax-2.75))*step(fract(vS.y/6.),.42); float ed=smoothstep(.07,.05,abs(ax-5.25));
+        : `float ax=abs(vS.x), wear=.45+.55*smoothstep(.25,.6,nn(vW.xz*3.7)); float ln=smoothstep(.09,.07,abs(ax-.16))*1. ; float ds=smoothstep(.08,.06,abs(ax-3.6))*step(fract(vS.y/6.),.42); float ed=smoothstep(.07,.05,abs(ax-7.45));
            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.46,.05),ln*wear); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62),max(ds,ed*.7)*wear);`}
         diffuseColor.rgb*=mix(1.,.38,gWet); }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor*.75,.05,smoothstep(.45,1.,gWet));')

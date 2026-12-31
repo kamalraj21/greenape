@@ -1,5 +1,5 @@
 import sys;sys.path.insert(0,'/home/claude/g3d/tools');from shot import run
-J="""const {step,beats}=GA;const o=[];const SECS=300;for(const mode of MODES){for(let n=0;n<N;n++){play();let t=0,w=0,hits=0,hp=G.hp,empty=0,ride=0,sp=0,duck=0,jump=0,ev=[],kosc=0,lastTag=0,tagT=[],spS=0,bad=0,deaths=0,koW={};const O=new Map(),why={};let lb=0;
+J="""const {step,beats}=GA;const o=[];const SECS=120;for(const mode of MODES){for(let n=0;n<N;n++){play();let t=0,w=0,hits=0,hp=G.hp,empty=0,ride=0,sp=0,duck=0,jump=0,ev=[],kosc=0,lastTag=0,tagT=[],spS=0,bad=0,deaths=0,koW={};const O=new Map(),why={};let lb=0;
 while(t<SECS&&G.mode!=='over'){t+=1/60;In.jump=In.kick=In.spray=In.brake=In.nitro=In.rage=In.hit=0;In.down=false;let tx=1.45;
  if(G.mode==='spray'){sp+=1/60;if(mode!=='passive'){In.down=true;const q=t*1.5;G.aim.set(.5+.46*Math.sin(q),.5+.4*Math.sin(q*5.3))}}
  else{ride+=1/60;const te=F.tell,near=F.foes().filter(e=>Math.abs(track.delta(e.s,G.s))<5&&Math.abs(e.x-G.x)<4.5);
