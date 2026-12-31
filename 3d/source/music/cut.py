@@ -1,9 +1,13 @@
 # cuts the Suno tracks into seamless, bar-aligned loops and writes js/tracks.js (loop points and the beat map)
-import numpy as np,json,subprocess
+import numpy as np,json,subprocess,sys
+from scipy.signal import resample_poly
+sys.path.insert(0,'/home/claude/g3d/music')
+import war
+UP=(17,18)   # Rage runs one semitone higher and 6% faster than the track as made, so it feels like a change of gear
 sr=44100;I='/home/claude/g3d/music/suno_in/';OUT='/home/claude/g3d/web/snd/';PRE=.4225;XF=int(.03*sr)
 def load(f):return np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',I+f+'.mp3','-f','f32le','-ac','2','-ar',str(sr),'-'],capture_output=True).stdout,np.float32).reshape(-1,2).astype(float)
 def snap(x,t):return t-.008   # the beat grid is accurate to a few ms (drift.py), so cut just ahead of the hit
-PLAN={'cruise':dict(parts=[(0,40)],loop=(8,40),entry=[0]),'fight':dict(parts=[(28,60)],loop=(0,32),entry=[0,8,16,24]),'rage':dict(parts=[(49,57),(66,74)],loop=(0,16),entry=[0,8])}
+PLAN={'cruise':dict(parts=[(0,40)],loop=(8,40),entry=[0]),'fight':dict(parts=[(28,60)],loop=(0,32),entry=[0,8,16,24]),'rage':dict(parts=[(52,60),(66,74)],loop=(0,16),entry=[0,8])}
 TR={}
 for f,P in PLAN.items():
     x=load(f);J=json.load(open(I+f+'.json'));bt=np.array(J['beats'])[J['phase']:];bar=lambda k:bt[4*k];seg=[];beats=[];pos=0.
@@ -14,7 +18,13 @@ for f,P in PLAN.items():
     L0=beats[4*P['loop'][0]];L1=pos;i0,i1=int(L0*sr),int(L1*sr)
     lead=y[i0-XF:i0] if i0>XF else np.resize(seg[0][1],(XF,2)) if len(seg[0][1])==XF else np.zeros((XF,2))
     y[i1-XF:i1]=y[i1-XF:i1]*np.sqrt(1-r)+lead*np.sqrt(r);y[i1:i1+int(.6*sr)]=y[i0:i0+int(.6*sr)]
-    g=.142/np.sqrt((y[i0:i1]**2).mean());y*=g;z=np.concatenate([np.zeros((int(PRE*sr),2)),y]);k=int(.12*sr);q=int(PRE*sr)
+    if f=='rage':
+        k=UP[0]/UP[1];body=resample_poly(y[i0:i1],*UP,axis=0,padtype='wrap') if False else resample_poly(np.concatenate([y[i0:i1]]*3),*UP,axis=0)[int(round((i1-i0)*k)):][:int(round((i1-i0)*k))];beats=[b*k for b in beats];L1*=k;i1=len(body);L1=i1/sr
+        body=body/np.sqrt((body**2).mean());lo=war.filt(body.T,150).T;body=body-.45*lo;d=war.layer(beats,L1,i1);d=d-.78*war.filt(d.T,120).T+2.4*war.filt(d.T,900,'high',1).T;   # most of the drum lives where a phone can play it
+        env=np.sqrt(np.convolve((d**2).mean(1),np.ones(900)/900,'same'));env/=env.max();body*=(1-.42*env)[:,None]
+        m=.21*body+.42*d/np.sqrt((d**2).mean());body=1.6*np.tanh(m/1.6);   # rounded, not crushed: a flat wall of sound tires the ear
+        body=body+.45*war.filt(body.T,2200,'high',1).T;y=np.concatenate([body,body[:int(.6*sr)]]);print('rage layer',i1/sr)
+    g=(.150 if f=='rage' else .142)/np.sqrt((y[i0:i1]**2).mean());y*=g;y=np.where(abs(y)>.7,np.sign(y)*(.7+.28*np.tanh((abs(y)-.7)/.28)),y);z=np.concatenate([np.zeros((int(PRE*sr),2)),y]);k=int(.12*sr);q=int(PRE*sr)
     if i0==0:z[q-k:q]=y[i1-k:i1]   # some browsers decode mp3 a few ms late, so the run-up holds music too, not silence
     print(f,'%.1fs'%(len(z)/sr),'gain %.2f'%g,'peak %.2f'%abs(z).max());z=np.clip(z,-1,1);subprocess.run(['ffmpeg','-v','error','-y','-f','f32le','-ar',str(sr),'-ac','2','-i','-','-b:a','160k','-map_metadata','-1',OUT+('anthem' if f=='rage' else f)+'.mp3'],input=z.astype(np.float32).tobytes(),check=True)
     b=np.round(np.array(beats)+PRE,3);TR[f]=dict(a=round(L0+PRE,5),b=round(L1+PRE,5),bar0=P['loop'][0],entry=[int(e) for e in P['entry']],beats=b.tolist())
