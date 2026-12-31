@@ -28,7 +28,7 @@ export function makeBeats({ A, G, F, fight, track, traffic, W, scene, snd, mix, 
     if ((near && !(G.nd > 18)) || home) { B.t = .3; return; }
     // one big thing at a time: wait while something is still coming, and never drop an obstacle into a live fight
     const inFight = F.foes().some(e => gap(e.s, G.s) < 22), due = ahead(); B.id = inFight || (due > 0 && due < 36) ? 0 : (B.id || 0) + (B.t < 0 ? .35 : 0); if (due > 0 && due < 36) { B.t = .2; return; }
-    let k = null, script = B.q[0]; if (inFight && script && script !== 'rider') script = null; const soft = inFight && B.r >= 2; if (inFight && live >= max && !soft) { B.t = .3; return; } if (script) { if (script === 'rider' && live >= max) { B.t = .4; if (++B.w > 12) { B.q.shift(); B.w = 0; } return; } B.w = 0; k = B.q.shift(); }
+    let k = null, script = B.q[0]; if (inFight && script && script !== 'rider') script = null; const soft = inFight && B.r >= 2 && F.foes().length < 2; if (inFight && live >= max && !soft) { B.t = .3; return; } if (script) { if (script === 'rider' && live >= max) { B.t = .4; if (++B.w > 12) { B.q.shift(); B.w = 0; } return; } B.w = 0; k = B.q.shift(); }
     else if (soft) k = ['ramp', 'cart', F.item || G.t - (B.ct ?? -9) < 20 ? 'ramp' : 'crate'][Math.floor(Math.random() * 3)];   // these arrive about four seconds later, clear of his lane
     else if (inFight || (B.id > 2.6 && live < max)) k = 'rider';
     else { const bag = []; const w = { rider: live >= max || F.offer || B.r >= 2 ? 0 : live ? 3 : 4, squeeze: 2, ramp: 2, block: 2, crate: F.item || G.t - (B.ct ?? -9) < 20 ? 0 : 1.5, cart: 1 }; for (const q in w) if (q !== B.last || q === 'rider') for (let i = 0; i < w[q] * 2; i++) bag.push(q); k = bag[Math.floor(Math.random() * bag.length)]; }

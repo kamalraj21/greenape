@@ -1,7 +1,8 @@
-# Greenape "Night Run" theme. Three stems that always line up: groove (swagger), riff (fight), drop (Frenzy and Rage).
+# Greenape "Night Run", primal version. Every sound is made here except the recorded ape grunts.
+# Three stems that always line up: groove (prowl), riff (fight), drop (Frenzy and Rage). 132 BPM, E minor pentatonic.
 import numpy as np,subprocess
 from scipy.signal import butter,sosfilt,lfilter,fftconvolve,resample
-sr=44100;bpm=148;b=60/bpm;bars=32;N=int(round(bars*4*b*sr));rng=np.random.default_rng(7);OUT='/home/claude/g3d/web/snd/'
+sr=44100;bpm=132;b=60/bpm;bars=32;N=int(round(bars*4*b*sr));rng=np.random.default_rng(7);OUT='/home/claude/g3d/web/snd/'
 f0=lambda m:440*2**((m-69)/12)
 def filt(x,f,t='low',o=2):return sosfilt(butter(o,f,t,fs=sr,output='sos'),x)
 def peak(x,f,q,db):
@@ -12,7 +13,7 @@ class Bus:
     def put(s,at,x,g=1.,pan=0.):   # at in beats; wraps so the loop has no seam
         i=int(round(at*b*sr))%N;x=np.asarray(x);l,r=np.cos((pan+1)*np.pi/4)*1.414,np.sin((pan+1)*np.pi/4)*1.414
         idx=(i+np.arange(len(x)))%N;s.x[idx,0]+=x*g*l;s.x[idx,1]+=x*g*r
-def sw(q):return q*.25+(.028 if q%2 else 0)      # sixteenth with a lazy swing
+def sw(q):return q*.25+(.018 if q%2 else 0)      # sixteenth with a lazy swing
 # ---- drums
 def kick(d=.16,click=1.):n=int(.45*sr);t=T(n);return np.tanh(3.2*np.sin(2*np.pi*(46*t+185/42*(1-np.exp(-42*t))))*np.exp(-t/d))*.95+click*(.45*filt(rng.normal(size=n),2600,'high')*np.exp(-t/.004)+.35*np.sin(2*np.pi*(150*t+400/90*(1-np.exp(-90*t))))*np.exp(-t/.03))
 def snare(big=True):
@@ -27,20 +28,6 @@ def sub(m,l,to=None,drive=2.6):
     n=int(l*b*sr);t=T(n);f=np.full(n,f0(m));
     if to is not None:k=np.clip((t/(l*b)-.55)/.25,0,1);f=f0(m)*(f0(to)/f0(m))**k
     ph=2*np.pi*np.cumsum(f)/sr;x=np.sin(ph+1.6*np.exp(-t/.018));x=np.tanh(drive*x*np.exp(-t/(l*b*1.4)));return (x+.62*filt(np.tanh(7*x),[220,2200],'band'))*np.minimum(1,(n-np.arange(n))/(.012*sr))*np.minimum(1,t/.002)
-# ---- guitar: plucked strings, drive, speaker cabinet
-def string(m,l,mute,seed):
-    n=int(l*sr);r=np.random.default_rng(seed);f=f0(m)*(1+r.normal()*.0012);P=sr/f;d=.55 if mute else .12;M=int(P-1);fr=P-1-M;g=(.952 if mute else .9975)
-    h=np.convolve([1-fr,fr],[d/2,1-d,d/2])*g;a=np.zeros(M+len(h));a[0]=1;a[M:M+len(h)]-=h;x=np.zeros(n);k=int(P);e=r.uniform(-1,1,k);x[:k]=filt(e,3400 if mute else 6500);pk=int(P*.17);x[pk:]-=.8*x[:-pk];return lfilter([1],a,x)
-def amp(x,drive):
-    x=filt(x,110,'high');x=peak(x,720,.8,5);x=np.tanh(drive*x);x=np.tanh(1.8*(x+.12*x*x));x=filt(x,85,'high');x=filt(x,4000,'low',4);x=peak(x,2100,1.1,2.5);x=peak(x,420,.9,-1);return peak(x,115,1,4)
-C={}
-def chord(m,l,mute=False,kind='5',take=0):
-    k=(m,l,mute,kind,take)
-    if k not in C:
-        sec=l*b+(.02 if mute else .06);iv={'5':(0,7,12),'1':(0,),'8':(0,12)}[kind];x=sum(string(m+i,sec,mute,hash((m,i,take,int(l*100)))%2**31) for i in iv);x/=max(1e-6,abs(x).max());x=amp(x*(1. if mute else .8),11 if mute else 9);n=len(x);x=x*np.minimum(1,(n-np.arange(n))/(.010*sr));C[k]=x
-    return C[k]
-def lead(m,l,vib=True):n=int(l*b*sr);t=T(n);f=f0(m)*(1+(.006*np.sin(2*np.pi*5.6*t)*np.clip(t/.18-.6,0,1) if vib else 0));p=np.cumsum(np.broadcast_to(f,n))/sr;x=(2*(p%1)-1)+.7*(2*((p*1.007)%1)-1)+.4*np.sign(np.sin(2*np.pi*p*.5));x=np.tanh(1.7*filt(x,3600));return filt(x,220,'high')*np.minimum(1,t/.004)*np.exp(-t/(l*b*1.3))*np.minimum(1,(n-np.arange(n))/300)
-def bell(m):n=int(.35*sr);t=T(n);f=f0(m);return np.tanh(2*filt(sum(np.sign(np.sin(2*np.pi*f*r*t)) for r in(1,1.504)),[f*.9,min(f*7,9000)],'band')*np.exp(-t/.07))
 # ---- the ape himself (his recorded grunts) as the crowd
 raw=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',OUT+'ape.mp3','-f','f32le','-ac','1','-ar',str(sr),'-'],capture_output=True).stdout,np.float32).astype(float)
 en=np.convolve(abs(raw),np.ones(1200)/1200,'same');on=[];i=0
@@ -63,97 +50,140 @@ def room(x,s,mix,cut=5200):
     for c in(0,1):
         ir=np.random.default_rng(20+c).normal(size=n)*np.exp(-np.arange(n)/sr/(s*.22));ir=filt(filt(ir,cut),350,'high');ir/=np.sqrt((ir**2).sum());w=fftconvolve(np.concatenate([x[-n:,c],x[:,c]]),ir)[n:n+N];out[:,c]+=mix*w
     return out
-# ================= arrangement, E minor with a dirty flat five
-E=40;SEC=lambda br:'ABAC'[(br//8)%4]
-RA=[[(0,0,1.5,0),(2,0,.5,1),(3,0,.5,1),(4,3,1,0),(6,0,.5,1),(7,0,.5,1),(8,0,1,0),(10,6,.5,0),(11,5,.75,0),(13,3,.5,0),(14,0,.5,1),(15,0,.5,1)],   # (sixteenth, semitones above E, length in beats, palm mute)
-    [(0,0,1.5,0),(2,0,.5,1),(3,0,.5,1),(4,3,1,0),(6,0,.5,1),(7,0,.5,1),(8,0,.5,1),(9,0,.5,1),(10,10,.75,0),(12,8,.75,0),(14,7,.5,0),(15,6,.25,0)]]
-RB=[0,8,3,10]      # E, C, G, D: the wide open part
-G,R,D=Bus(),Bus(),Bus();K=kick();K2=kick(.10,1.3);SN=snare();SN2=snare(False);CR=crash()
-GR,GD=Bus(),Bus()   # guitar groups
+
+env=lambda n,a,d:np.minimum(1,T(n)/a)*np.exp(-T(n)/d)
+fade=lambda x,s=.01:x*np.minimum(1,(len(x)-np.arange(len(x)))/(s*sr))
+nz=lambda n:rng.normal(size=n)
+glide=lambda f,n:np.interp(np.arange(n)/n,np.linspace(0,1,len(f)),f)
+def saw(f):p=np.cumsum(f)/sr;return 2*(p%1)-1
+def bp(x,lo,hi,o=2):return filt(x,[lo,hi],'band',o)
+# ---- skins and wood
+def taiko(f=62,d=.42,hit=1.):n=int(1.1*sr);t=T(n);return fade(np.tanh(2.6*(np.sin(2*np.pi*(f*t+f*.9/22*(1-np.exp(-22*t))))*np.exp(-t/d)+.35*np.sin(2*np.pi*f*1.59*t)*np.exp(-t/(d*.4))+.18*np.sin(2*np.pi*f*2.3*t)*np.exp(-t/(d*.3))))+hit*(.55*bp(nz(n),300,2400)*np.exp(-t/.018)+.25*filt(nz(n),3000,'high')*np.exp(-t/.005)),.05)
+def djb():n=int(.4*sr);t=T(n);return np.tanh(2.2*np.sin(2*np.pi*(78*t+60/30*(1-np.exp(-30*t))))*np.exp(-t/.11))+.25*bp(nz(n),200,900)*np.exp(-t/.02)
+def djt(f=330):n=int(.28*sr);t=T(n);return np.tanh(1.8*(np.sin(2*np.pi*(f*t+f*.12/60*(1-np.exp(-60*t))))+.45*np.sin(2*np.pi*f*1.51*t)*np.exp(-t/.03))*np.exp(-t/.065))+.3*bp(nz(n),900,4000)*np.exp(-t/.006)
+def djs():n=int(.25*sr);t=T(n);return .8*np.sin(2*np.pi*640*t)*np.exp(-t/.022)+.5*np.sin(2*np.pi*1130*t)*np.exp(-t/.016)+1.1*bp(nz(n),1500,8000)*np.exp(-t/.026)
+def log(m):n=int(.36*sr);t=T(n);f=f0(m);return np.tanh(2.4*(np.sin(2*np.pi*f*t)+.5*np.sin(2*np.pi*f*2.76*t)*np.exp(-t/.018)+.25*np.sin(2*np.pi*f*5.1*t)*np.exp(-t/.007))*np.exp(-t/.085))
+def shaker(g=1,l=.05):n=int(.12*sr);t=T(n);return g*filt(nz(n),5200,'high')*np.minimum(1,t/(l*.35))*np.exp(-np.maximum(0,t-l*.35)/(l*.4))
+def bone():n=int(.09*sr);t=T(n);return (np.sin(2*np.pi*2350*t)+.6*np.sin(2*np.pi*3480*t))*np.exp(-t/.012)
+def chest(f=205):n=int(.13*sr);t=T(n);return np.tanh(2.2*(np.sin(2*np.pi*(f*t+f*.35/70*(1-np.exp(-70*t))))+.55*np.sin(2*np.pi*f*2.12*t)*np.exp(-t/.014))*np.exp(-t/.027))+.55*bp(nz(n),500,2300)*np.exp(-t/.008)   # a gorilla beating his chest: hollow, fast, open handed
+def claps():
+    n=int(.35*sr);x=np.zeros((n,2))
+    for k in range(9):
+        d=int(abs(rng.normal())*.011*sr);m=n-d;c=bp(nz(m),rng.uniform(700,1100),rng.uniform(2600,5200))*np.exp(-T(m)/rng.uniform(.012,.028));p=rng.uniform(-.9,.9);x[d:,0]+=c*(1-p);x[d:,1]+=c*(1+p)
+    return x/abs(x).max()
+def marimba(m,l=.5):n=int(l*sr);t=T(n);f=f0(m);return fade((np.sin(2*np.pi*f*t)+.34*np.sin(2*np.pi*f*3.93*t)*np.exp(-t/.05)+.12*np.sin(2*np.pi*f*9.2*t)*np.exp(-t/.014)+.10*bp(nz(n),800,3000)*np.exp(-t/.005))*np.exp(-t/(.24*220/f+.05)))
+# ---- throats
+def didg(m,l,mouth,drive=2.2,rough=0):   # drone whose mouth opens and shuts: mouth = one letter per sixteenth, o a i .
+    n=int(l*b*sr);t=T(n);f=f0(m)*(1+.012*np.sin(2*np.pi*5.1*t)+.05*np.exp(-t/.03));s=saw(f)+.5*np.sign(np.sin(2*np.pi*np.cumsum(f)/sr))+.05*nz(n);s=s*(1+rough*np.sin(2*np.pi*31*t))
+    V={'o':(1,.12,.04,.05),'a':(.7,1,.28,.18),'i':(.6,.22,1.,.75),'.':(.18,.02,0,0)};k=max(1,len(mouth));sm=np.ones(int(.022*sr));sm/=len(sm);out=np.zeros(n)
+    for j,(lo,hi) in enumerate(((95,430),(480,1050),(1150,1900),(2300,3300))):
+        w=np.array([V[c][j] for c in mouth])[np.minimum(k-1,(np.arange(n)*k//n))];out+=bp(s,lo,hi)*np.convolve(w,sm,'same')*(1,1.25,1.5,1.3)[j]
+    return fade(np.tanh(drive*out)*np.minimum(1,t/.006),.02)
+def hoot(f,l,air=.25):   # soft ape hoo
+    n=int(l*sr);t=T(n);p=glide(f,n);ph=2*np.pi*np.cumsum(p)/sr;x=np.sin(ph)+.38*np.sin(2*ph)+.14*np.sin(3*ph)+air*bp(nz(n),300,1500);return fade(np.tanh(1.5*x)*np.sin(np.pi*np.clip(t/l,0,1))**.55,.02)
+def scream(f,l,rasp=.6):   # full ape scream with torn edges
+    n=int(l*sr);t=T(n);p=glide(f,n)*(1+.03*np.sin(2*np.pi*11*t)+.012*filt(nz(n),60)*8);s=saw(p)+.6*saw(p*1.006)+.35*saw(p*.5);s*=1+rasp*np.sign(np.sin(2*np.pi*(62+9*np.sin(9*t))*t))*.6;s+=.5*nz(n);x=1.1*bp(s,750,1350)+1.2*bp(s,1500,2500)+.6*bp(s,2900,4200)+.3*bp(s,300,600);return fade(np.tanh(2.4*x)*np.minimum(1,t/.018)*np.minimum(1,(l-t)/(l*.35)),.02)
+def roar(l=1.2,f=(70,118,96,58)):   # big cat, big chest
+    n=int(l*sr);t=T(n);p=glide(f,n);s=saw(p)+.7*saw(p*1.013)+.9*nz(n);am=.55+.45*np.sin(2*np.pi*np.cumsum(glide((26,38,30,20),n))/sr);op=np.sin(np.pi*np.clip(t/l,0,1))**.6;x=(1.2*bp(s,110,420)+1.0*bp(s,480,950)*op+.75*bp(s,1100,2300)*op**2)*am;return fade(np.tanh(3.*x)*np.minimum(1,t/.03)*np.minimum(1,(l-t)/(l*.5)),.03)
+def trumpet(l=.9):   # elephant
+    n=int(l*sr);t=T(n);p=glide((300,520,690,640,720,430),n)*(1+.02*np.sin(2*np.pi*27*t));s=saw(p)+.5*saw(p*1.5)+.15*nz(n);return fade(np.tanh(2.2*(bp(s,500,1500)+.9*bp(s,1700,3600)))*np.minimum(1,t/.05)*np.minimum(1,(l-t)/.2),.02)
+def frog(k=6,f=880):   # croak, used as percussion
+    n=int(.19*sr);t=T(n);s=np.maximum(0,np.sin(2*np.pi*(38+4*k)*t))**8;return fade(np.tanh(2*bp(s*(np.sin(2*np.pi*f*t)+.5*nz(n)),f*.55,f*1.7))*np.sin(np.pi*t/t[-1])**.5)
+def bird(k):n=int(.22*sr);t=T(n);return fade(np.sin(2*np.pi*np.cumsum(glide([(1900,2700,2200),(3100,2300,2900,2000),(2400,2400,3300)][k%3],n))/sr)*np.sin(np.pi*t/t[-1])*(1+.4*np.sin(2*np.pi*34*t)))
+def horn(m,l,bend=1.5,drive=2.):   # war horn: several tusks, slightly apart, scooping up to the note
+    n=int(l*b*sr);t=T(n);out=np.zeros((n,2))
+    for v in range(4):
+        d=1+(v-1.5)*.0045;f=f0(m)*d*2**(-bend*np.exp(-t/.035)/12)*(1+.004*np.sin(2*np.pi*(5+v*.3)*t+v));s=saw(f)+.4*saw(f*2);br=np.clip(t/.05,0,1)*(.55+.45*np.exp(-t/.25));x=.8*filt(s,650)+br*1.1*bp(s,650,2300)+br*.35*bp(s,2300,5200);x=np.tanh(drive*x)*np.minimum(1,t/.012)*np.minimum(1,(n-np.arange(n))/(.05*sr));p=(-.8,-.25,.25,.8)[v];out[:,0]+=x*(1-p)*.5;out[:,1]+=x*(1+p)*.5
+    return out*.5
+def crew(kind,l=.26,k=0):   # the troop shouting: ooh or ah, with his real grunts underneath
+    n=int(l*sr);t=T(n);o=np.zeros((n+3000,2));F={'o':((330,520),(720,960),(2200,2700)),'a':((650,950),(1100,1500),(2500,3200))}[kind]
+    for v in range(9):
+        f=rng.uniform(128,185)*(1.22 if kind=='a' else 1)*(1+.14*np.exp(-t/.04)-.18*t/l);s=saw(f)*(1+.35*np.sin(2*np.pi*rng.uniform(45,70)*t))+.22*nz(n);y=sum(w*bp(s,*q) for w,q in zip((1.,.8,.28),F))*np.minimum(1,t/.010)*np.exp(-np.maximum(0,t-l*.45)/(l*.2));q=rng.uniform(-.85,.85);d=int(rng.uniform(0,.018)*sr);o[d:d+n,0]+=y*(1-q);o[d:d+n,1]+=y*(1+q)
+    for v in range(4):g=grunt(k+v,.8+.1*v);m=min(len(g),len(o));p=rng.uniform(-.7,.7);o[:m,0]+=g[:m]*(1-p)*.8;o[:m,1]+=g[:m]*(1+p)*.8
+    return np.tanh(1.5*o/abs(o).max())
+# ================= the track
+E=40;G,GB,R,D,DB=Bus(),Bus(),Bus(),Bus(),Bus();SH=lambda:shaker(1,.05)
+TK=[taiko(58,.5),taiko(74,.36),taiko(98,.26),taiko(128,.2)];ST=taiko(52,.30,1.8);CR=crash()
+SEC=lambda br:'ABCA'[(br//8)%4]
+ROOT={'A':(0,0,0,0,3,3,0,0),'B':(0,0,5,5,3,3,-2,-2),'C':(0,)*8}
+def mono(x):return np.asarray(x)
+HOOK=[[(0,64),(3,67),(6,69),(8,67),(11,64),(14,62)],[(0,64),(3,67),(6,71),(8,69),(10,67),(12,64)]]          # log drums say it, horns shout it back
 for br in range(bars):
-    o=br*4;s=SEC(br);v=br%2;last=br%8==7;brk=s=='C' and br%8>=4   # last four bars of C strip down, then build
-    root=0 if s!='B' else RB[(br%8)//2]
-    # --- groove: half-time, snare on three
-    kp=[(0,1),(3,.8),(6,.9),(10,.95)] if v==0 else [(0,1),(5,.75),(7,.9),(10,.95),(13,.7)]
-    if brk:kp=[(0,1)]
-    for q,g in kp:G.put(o+sw(q),K,.80*g)
-    G.put(o+2,SN,1.05);
-    if not brk:G.put(o+2+.008,filt(SN,6000),.25,.4)
-    if v and not brk:G.put(o+sw(15),SN2,.22,-.2)
-    for q in range(0,16,2):G.put(o+sw(q),hat(.018 if q%4 else .03),(.36 if q%4==0 else .26)*(.6 if brk else 1),.25)
-    if not brk:
-        roll={1:(12,6),3:(4,6),5:(12,8),7:(8,12)}.get(br%8)
-        if roll:
-            for i in range(roll[1]):G.put(o+roll[0]*.25+i*1/roll[1],hat(.012),.10+.012*i,.25-.5*i/roll[1])
-        G.put(o+sw(7),hat(.09),.13,-.3)
-    if br%8==0:G.put(o,CR,.22,-.25)
-    sb=E-12+root;sb=sb if sb>=26 else sb
-    if brk:G.put(o,sub(sb,3.6),.46)
-    elif v==0:
-        for q,m,l,to in((0,sb,1.25,None),(6,sb,.9,None),(10,sb+3,.7,sb),(13,sb,.7,None)):G.put(o+sw(q),sub(m,l,to),.46)
-    else:
-        for q,m,l,to in((0,sb,1.1,None),(5,sb,.45,None),(7,sb,.7,None),(10,sb+10 if s!='B' else sb+7,.9,sb),(14,sb+1,.5,sb)):G.put(o+sw(q),sub(m,l,to),.46)
-    if not brk:   # muted bass guitar lick, so the groove has a tune of its own
-        for q,m in(((3,0),(4,3),(9,0),(11,-2),(12,0)) if v==0 else((3,0),(4,3),(6,6),(8,5),(9,3),(11,0))):G.put(o+sw(q),chord(E+root+m,.24,True,'1',9),.34,-.15)
-        for q in(3,9,11):G.put(o+sw(q),filt(rng.normal(size=int(.03*sr)),[2500,8000],'band')*np.exp(-T(int(.03*sr))/.008),.20,.5)
-    if last:
-        for i,f in enumerate((190,150,120,92)):G.put(o+3+i*.25,tom(f),.5,-.5+.33*i)
-    if br%4==3 and not brk:put2(G,o+3.5,gang(br),.34)
-    # --- riff: guitars left and right, each its own take
-    if s in'A' or (s=='C' and not brk):
-        for q,m,l,mu in RA[v]:
-            ln=l*.5 if not mu else .24
-            for tk,p in((0,-.85),(1,.85)):GR.put(o+sw(q)+(.006 if tk else 0),chord(E+m,ln,bool(mu),'5' if not mu else '8',tk),(.50 if not mu else .56),p)
-        if v:
-            for q,m in((2,76),(3,76),(6,79),(8,76),(11,82),(12,81),(14,79)):R.put(o+sw(q),bell(m),.10,.3)
-    elif s=='B':
-        for q,l in((0,1.5),(6,.5),(8,1),(12,.5),(14,.5)):
-            for tk,p in((0,-.85),(1,.85)):GR.put(o+sw(q)+(.006 if tk else 0),chord(E+root,l,False,'5',tk),.50,p)
-        for q,m,l in[[(0,76,1.5),(6,79,1),(10,81,.5),(12,79,1)],[(0,76,1),(4,74,1),(8,71,2)]][v]:R.put(o+sw(q),lead(m,l),.15,-.1);R.put(o+sw(q)+.75,lead(m,l),.04,.6)
-    else:
-        for q in range(16):GR.put(o+q*.25,chord(E,.2,True,'8',q%2),.30+.018*q+.05*(br%4),-.7 if q%2 else .7)
-        if br%4==3:
-            for q in range(16):R.put(o+q*.25,SN2,.08+.022*q)
-    # --- drop: straight double-time punk, crew on the off beats
-    for q in range(8):D.put(o+q*.5,(crash(.16) if q%2==0 else hat(.05)),.16,.3)
-    for q in(0,3,4,6,8,11,12,14) if not last else(0,2,4,6,8,10,12,14):D.put(o+q*.25,K2,.80)
-    for q in(1,3):D.put(o+q,SN,.86);D.put(o+q+.004,filt(rng.normal(size=int(.2*sr)),[1800,9000],'band')*np.exp(-T(int(.2*sr))/.06),.20,-.5)
-    if last:
-        for i in range(8):D.put(o+3+i*.125,SN2 if i%2 else tom(170-12*i),.34+.03*i,-.4+.1*i)
-    if br%4==0:D.put(o,CR,.42,-.4);D.put(o,crash(.8),.30,.5)
-    rt=RB[(br%8)//2] if s in'BC' else [0,0,3,5][br%4]
-    for q in range(8):
-        n=sub(E-12+rt,.46,None,4.5);D.put(o+q*.5,n,.44)
-    for q,l in((0,.5),(2,.5),(3,.25),(4,.5),(6,.5),(8,.5),(10,.5),(11,.25),(12,.5),(14,.5)):
-        for tk,p in((2,-.95),(3,.95)):GD.put(o+q*.25+(.005 if tk==3 else 0),chord(E+rt+(12 if s=='B' and q>=8 else 0),l*.96,False,'5',tk),.44,p)
-    mel=[[(0,83,.5),(2,83,.5),(4,86,.75),(7,83,.25),(8,81,.5),(10,79,.5),(12,81,1)],[(0,83,.5),(2,83,.5),(4,88,.75),(7,86,.25),(8,83,1),(12,82,.5),(14,81,.5)],[(0,79,.5),(2,79,.5),(4,83,.75),(7,79,.25),(8,81,.5),(10,83,.5),(12,86,1)],[(0,81,.5),(2,83,.5),(4,81,.5),(6,79,.5),(8,76,2)]][br%4]
-    for q,m,l in mel:D.put(o+q*.25,lead(m-rt*0,l,False),.13,.15);D.put(o+q*.25,lead(m-12,l,False),.09,-.25)
-    for q in((.5,1.5) if v==0 else(.5,1.5,2.5,3,3.5)):put2(D,o+q,gang(br*3+int(q*2)),.40)
-# pump: everything breathes with the kick
-def pump(B,qs,dep,ln=.17):
+    o=br*4;s=SEC(br);v=br%2;p8=br%8;last=p8==7;rt=ROOT[s][p8];thin=s=='C' and p8<4
+    # ---- groove: prowling. Three-three-two stomps, hands on skins, wood and a growl
+    for q,g in ((0,1),(6,.62),(8,.85),(14,.5)) if not thin else ((0,1),(8,.6)):G.put(o+sw(q),ST if q in(0,8) else TK[0],.62*g)
+    for q,k,g in ((3,2,.5),(6,1,.55),(11,2,.5),(12,3,.42)) if v==0 else ((3,2,.5),(6,1,.55),(10,3,.42),(11,2,.5),(13,3,.46),(15,2,.4)):G.put(o+sw(q),TK[k],.52*g*(.6 if thin else 1),-.35 if k==2 else .35)
+    for q in(4,12):put2(G,o+sw(q),claps(),.42 if not thin else .25);G.put(o+sw(q),djs(),.34,-.1)
+    PAT='b.t.s.tt.bt.s.t.' if v==0 else 'b.tts.t.bt.ts.tt'
+    for q,c in enumerate(PAT):
+        if c!='.' and not thin:G.put(o+sw(q)+rng.normal()*.004,{'b':djb,'t':(lambda:djt(330 if q%4 else 290)),'s':djs}[c](),{'b':.34,'t':.24,'s':.22}[c]*rng.uniform(.85,1.1),.28)
+    for q in range(16):G.put(o+sw(q),SH(),(.17 if q%4==2 else .10 if q%2==0 else .055),-.45)
+    for q in((2,5,10,13) if v else(2,7,10,15)):G.put(o+sw(q),bone(),.10,.55)
+    for q,m in HOOK[v]:G.put(o+sw(q),log(m+(rt if s=='B' else 0)-0),.30,-.2+.05*(q%5));G.put(o+sw(q),log(m-12+(rt if s=='B' else 0)),.26,.1)
+    mouth=('oaoi.oa.oaio.oa.' if v==0 else 'oa.oaioaoia.oioa') if not thin else 'o.o.a.i.o.a.i.i.'
+    GB.put(o,didg(E-12+12*(rt<-9)+rt,4,mouth),.40);sb=E-12+rt
+    for q,l in((0,1.3),(6,.45),(8,1.2),(14,.45)):GB.put(o+sw(q),sub(max(sb,28) if sb>=26 else sb+12,l,None,2.),.36)
+    if v:G.put(o+sw(7),frog(4,820),.20,.6);G.put(o+sw(9),frog(7,1010),.16,.6)
+    if br%4==1:G.put(o+2.5,bird(br),.05,-.8);G.put(o+3,bird(br+1),.045,-.75)
+    if br%4==3 and not thin:                       # he answers: hoo, hoo, HOO
+        for q,f in((8,(210,300,260)),(10,(240,350,300)),(12,(300,470,380))):G.put(o+q*.25,hoot(f,.24+.06*(q==12)),.34,.15)
+    if last:                                       # chest beat into the next eight
+        for i in range(12):G.put(o+2+i/6,chest(190+18*(i%2)),.40+.02*i,-.35 if i%2 else .35)
+        if s!='C':G.put(o+3.45,scream((420,760,640),.34),.20,-.1)
+    if s=='C' and p8>=4:                           # pant hoot: quicker, higher, until it breaks
+        r=(p8-4);st=(1,.5,.5,.25)[r];k=int(4/st)
+        for i in range(k):
+            u=(r+i/k)/4;G.put(o+i*st,hoot((190+190*u,300+330*u,240+240*u),min(.26,st*b*.8),.3),.20+.18*u,-.3 if i%2 else .3)
+            if st>=.5:G.put(o+i*st+st*.5,hoot((150+90*u,130+80*u),.13,1.1),.13,.1)
+    if p8==0:G.put(o,CR,.13,.4);G.put(o,taiko(46,.8,1.4),.5)
+    # ---- riff: horns call, the troop answers, marimba runs underneath
+    ho=HOOK[v] if s!='C' else [(0,64),(6,64),(8,67),(14,62)]
+    if not(s=='C' and p8<2):
+        for (q,m),nx in zip(ho,[h[0] for h in ho[1:]]+[16]):put2(R,o+q*.25,horn(m-24+rt,(nx-q)*.25*.86),.62);put2(R,o+q*.25,horn(m-12+rt,(nx-q)*.25*.80,2.2),.40)
+    ost=(64,71,67,69,64,74,71,67) if v==0 else (64,71,69,67,62,67,69,71)
+    for q in range(16):R.put(o+sw(q),marimba(ost[q%8]+(12 if s=='B' and q>=8 else 0)+(rt if s=='B' else 0)),.20*(1.15 if q%4==0 else .85),.55 if q%2 else -.55)
+    for q in range(16):
+        if (q*7+br)%5<3:R.put(o+sw(q),djt(410 if q%3 else 360),.13+.05*(q%4==3),-.6)
+    for q,c in(((4,'o'),(12,'a')) if v==0 else((4,'o'),(10,'o'),(12,'a'))):put2(R,o+q*.25,crew(c,.24,br+q),.30)
+    if last:R.put(o+2.5,trumpet(.75),.20,.4)
+    # ---- drop: the stampede. Everyone stomps on every beat and the ape sings lead
+    for q in range(4):D.put(o+q,ST,.72);D.put(o+q,kick(.12,1.1),.55)
+    for q in(1,3):put2(D,o+q,claps(),.62);D.put(o+q,djs(),.42,.2)
+    for q in range(16):
+        if q%4:D.put(o+q*.25,TK[(1,2,3)[(q+br)%3]],(.34 if q%4==2 else .24),(-.5,.5,.1)[q%3])
+        D.put(o+q*.25,shaker(1,.04),.16 if q%4==2 else .09,.5 if q%2 else -.5)
+    r2=(0,0,3,5)[p8//2] if s!='B' else (0,5,3,-2)[p8//2]
+    for q in range(8):DB.put(o+q*.5+.25*(q%2==0)*0,sub(E-12+max(r2,0)+(10 if r2<0 else 0),.42,None,3.4),.34 if q%2 else .22)
+    DB.put(o,didg(E-12+max(r2,0)+(10 if r2<0 else 0),4,'.aia.aia.aiaiaia' if v==0 else '.aia.aii.iaiaiii',4.2,.5),.50)
+    for q,c in(((0,'o'),(2,'o'),(4,'a'),(6,'a'),(10,'o'),(12,'a')) if v==0 else((0,'o'),(2,'o'),(4,'a'),(7,'o'),(8,'a'),(10,'a'),(12,'a'),(14,'a'))):put2(D,o+q*.25,crew(c,.20,br+q),.50)
+    for (q,m),nx in zip(HOOK[v],[h[0] for h in HOOK[v][1:]]+[16]):put2(D,o+q*.25,horn(m-12+r2,(nx-q)*.25*.8,2.5,2.8),.44);put2(D,o+q*.25,horn(m+r2,(nx-q)*.25*.6,3,2.4),.20)
+    if br%4==3:
+        for i in range(16):D.put(o+2+i/8,chest(185+22*(i%2)),.36+.02*i,-.6 if i%2 else .6)
+        D.put(o+3,scream((430,900,780,560),.42),.34,0)
+    if br%4==0:D.put(o,CR,.34,-.4);D.put(o,roar(1.25),.42,.1)
+    if p8==4:D.put(o+2,trumpet(.9),.24,-.5)
+def pump(qs,dep,ln=.16):
     e=np.ones(N);n=int(ln*sr);c=1-dep*(1-np.linspace(0,1,n)**.7)
     for br in range(bars):
         for q in qs(br):i=int((br*4+sw(q))*b*sr);idx=(i+np.arange(n))%N;e[idx]=np.minimum(e[idx],c)
     return e[:,None]
-pk=lambda br:(0,3,6,10) if br%2==0 else(0,5,7,10,13)
-riff=(room(GR.x,.5,.10)+room(R.x,.9,.30))*pump(R,pk,.38);groove=room(G.x,.35,.07)
-drop=room(D.x,.45,.10)+room(GD.x,.5,.10)*pump(D,lambda br:(0,3,4,6,8,11,12,14),.30,.11)
+pg=lambda br:(0,8)
+groove=room(G.x,.55,.13)+GB.x*pump(pg,.55);riff=room(R.x,.9,.24)*pump(pg,.30);drop=room(D.x,.55,.11)+DB.x*pump(lambda br:(0,4,8,12),.60,.18)
 def finish(x,knee,rms):
-    x=np.column_stack([filt(x[:,c],28,'high') for c in(0,1)]);x=x/np.quantile(abs(x),knee);x=np.where(abs(x)<.6,x,np.sign(x)*(.6+.4*np.tanh((abs(x)-.6)/.4)));return x*rms/np.sqrt((x**2).mean())
-S={'groove':finish(groove,.997,.150),'riff':finish(riff,.996,.105),'drop':finish(drop,.995,.185)}
+    x=np.column_stack([filt(x[:,c],42,'high') for c in(0,1)]);x=x+np.column_stack([1.25*filt(x[:,c],1000,'high',1)+.5*filt(x[:,c],4200,'high',1) for c in(0,1)]);   # tilt towards what a phone speaker can play
+    x=x/np.quantile(abs(x),knee);x=np.where(abs(x)<.6,x,np.sign(x)*(.6+.4*np.tanh((abs(x)-.6)/.4)));return x*rms/np.sqrt((x**2).mean())
+S={'groove':finish(groove,.997,.142),'riff':finish(riff,.997,.112),'drop':finish(drop,.995,.185)}
 def write(name,y,rate='144k'):subprocess.run(['ffmpeg','-v','error','-y','-f','f32le','-ar',str(sr),'-ac',str(y.shape[1] if y.ndim>1 else 1),'-i','-','-b:a',rate,name],input=y.astype(np.float32).tobytes(),check=True)
 if __name__=='__main__':
     pre=int(.4225*sr)
-    for k,x in S.items():write(OUT+k+'.mp3',np.concatenate([x[-pre:],x,x[:int(1.2*sr)]]))     # a little lead-in and tail, so the browser loops a clean middle
+    for k,x in S.items():write(OUT+k+'.mp3',np.concatenate([x[-pre:],x,x[:int(1.2*sr)]]))
     np.save('/tmp/stems.npy',np.stack([S['groove'],S['riff'],S['drop']]).astype(np.float32))
-    # one-shots, in the same key
-    n=int(1.1*sr);t=T(n);st=np.zeros((n,2));
-    for tk,c in((0,0),(1,1)):
-        x=chord(E,2.2,False,'5',tk+5)[:n];st[:len(x),c]+=x*.8
-    k=kick(.22,1.5);st[:len(k)]+=k[:,None]*.9;s=SN;st[:len(s)]+=s[:,None]*.55;cr=crash(.5)[:n];st+=cr[:,None]*.30;st*=np.exp(-t/.42)[:,None];write(OUT+'stab.mp3',np.tanh(st*.7)*.85,'128k')
-    n=int(.42*sr);t=T(n);src=np.concatenate([gang(1),np.zeros((sr,2))])[:,0]+.4*filt(rng.normal(size=sr+int(.32*sr)+4000),[600,5000],'band')[:len(np.concatenate([gang(1),np.zeros((sr,2))]))]
-    pos=np.abs(np.interp(t,[0,.07,.13,.20,.26,.31,.42],[0,.10,.02,.13,.05,.16,.02]))*sr;g=np.interp(t,[0,.005,.068,.075,.13,.135,.2,.205,.26,.265,.40,.42],[0,1,1,.05,.05,1,1,.05,.05,1,.8,0]);x=np.interp(pos,np.arange(len(src)),src)*g;write(OUT+'scratch.mp3',np.tanh(2*x)*.8,'96k')
-    n=int(.55*sr);t=T(n);x=np.tanh(3.5*np.sin(2*np.pi*(52*t+230/34*(1-np.exp(-34*t))))*np.exp(-t/.11))*.9;x+=1.1*filt(rng.normal(size=n),[250,2600],'band')*np.exp(-t/.030);x+=.7*filt(rng.normal(size=n),4000,'high')*np.exp(-t/.007);
-    for d in(.021,.034,.052,.071):i=int(d*sr);m=n-i;x[i:]+=.45*filt(rng.normal(size=m),[900,5200],'band')*np.exp(-T(m)/.008)
-    write(OUT+'smack.mp3',np.tanh(1.1*x)*.85,'96k')
+    # knockout: war drum, horn and a roar. Perfect dodge: a cheeky "ook ook". Frenzy call: pant hoot into a scream
+    n=int(1.15*sr);t=T(n);x=np.zeros((n,2));k=taiko(50,.5,2.)[:n];x[:len(k)]+=k[:,None]*.95;h=horn(E,2,3,3)[:n];x[:len(h)]+=h*.75;h=horn(E+12,2,4,3)[:n];x[:len(h)]+=h*.4;r=roar(.95,(88,140,110,64));x[:len(r)]+=r[:,None]*.55;c=claps();x[:len(c)]+=c*.6;x*=np.exp(-t/.5)[:,None];write(OUT+'stab.mp3',np.tanh(x*.9)*.85,'128k')
+    n=int(.46*sr);x=np.zeros(n)
+    for at,f,l in((0,(330,520,430),.15),(.17,(430,760,620),.20)):h=hoot(f,l,.2);i=int(at*sr);x[i:i+len(h)]+=h
+    write(OUT+'scratch.mp3',np.tanh(1.6*x)*.8,'96k')
+    A=np.zeros(int(1.7*sr));at=0
+    for i in range(6):h=hoot((230+45*i,340+75*i,280+60*i),.17,.3);j=int(at*sr);A[j:j+len(h)]+=h*(.5+.09*i);at+=.19-.012*i
+    h=scream((520,980,880,1040,600),.62);j=int(at*sr);A[j:j+len(h)]+=h[:len(A)-j]*.95;write(OUT+'call.mp3',np.tanh(1.3*A)*.85,'112k')
     print('loop',N/sr,'s')

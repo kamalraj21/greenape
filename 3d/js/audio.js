@@ -1,5 +1,5 @@
 // Sound: a synthesised V-twin, an original three-layer theme that follows the action, plus CC0 siren, spray and ape recordings.
-const BPM = 148, LOOP = 32 * 4 * 60 / BPM, VOL = .72;
+export const BPM = 132; const LOOP = 32 * 4 * 60 / BPM, VOL = .72;
 export class Sound {
   constructor() { this.on = true; this.buf = {}; }
   async start(base) {
@@ -10,7 +10,7 @@ export class Sound {
     const s = this.eng = c.createBufferSource(); s.buffer = b; s.loop = true; const sh = c.createWaveShaper(), cv = new Float32Array(257); for (let i = 0; i < 257; i++) cv[i] = Math.tanh((i / 128 - 1) * 2.2); sh.curve = cv; this.ef = c.createBiquadFilter(); this.ef.type = 'lowpass'; this.ef.frequency.value = 700; this.eg = c.createGain(); this.eg.gain.value = 0; s.connect(sh); sh.connect(this.ef); this.ef.connect(this.eg); this.eg.connect(m); s.start();
     const nb = this.nb = c.createBuffer(1, sr * 2, sr), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1; const r = c.createBufferSource(); r.buffer = nb; r.loop = true; const rf = c.createBiquadFilter(); rf.type = 'bandpass'; rf.frequency.value = 5200; rf.Q.value = .4; const rg = c.createGain(); rg.gain.value = .028; r.connect(rf); rf.connect(rg); rg.connect(m); r.start();
     const w = c.createBufferSource(); w.buffer = nb; w.loop = true; this.wf = c.createBiquadFilter(); this.wf.type = 'lowpass'; this.wf.frequency.value = 300; this.wg = c.createGain(); this.wg.gain.value = 0; w.connect(this.wf); this.wf.connect(this.wg); this.wg.connect(m); w.start();
-    await Promise.all(['groove', 'riff', 'drop', 'siren', 'spray', 'ape', 'stab', 'smack', 'scratch'].map(async f => { try { this.buf[f] = await c.decodeAudioData(await (await fetch(base + f + '.mp3')).arrayBuffer()); } catch (e) { } }));
+    await Promise.all(['groove', 'riff', 'drop', 'siren', 'spray', 'ape', 'stab', 'smack', 'scratch', 'call'].map(async f => { try { this.buf[f] = await c.decodeAudioData(await (await fetch(base + f + '.mp3')).arrayBuffer()); } catch (e) { } }));
     const loop = (f, g) => { if (!this.buf[f]) return null; const s = c.createBufferSource(); s.buffer = this.buf[f]; s.loop = true; const a = c.createGain(); a.gain.value = g; const q = c.createBiquadFilter(); q.type = 'lowpass'; q.frequency.value = 18000; s.connect(q); q.connect(a); a.connect(m); s.start(); return { a, q }; };
     // the layers start together and never stop, so they always line up; the action only changes how loud each one is
     const T0 = this.T0 = c.currentTime + .08, stem = f => { if (!this.buf[f]) return null; const s = c.createBufferSource(), a = c.createGain(); s.buffer = this.buf[f]; s.loop = true; s.loopStart = .4225; s.loopEnd = .4225 + LOOP; a.gain.value = 0; s.connect(a); a.connect(this.mf); s.start(T0, .4225); return a; }; this.groove = stem('groove'); this.riff = stem('riff'); this.drop = stem('drop'); this.sir = loop('siren', 0); this.spr = loop('spray', 0);
