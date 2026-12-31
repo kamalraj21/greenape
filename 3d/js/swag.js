@@ -32,6 +32,7 @@ export function makeSwag({ G, F, hero, snd, scene, track, pipe, add, fight, dir,
   Z.counter = e => { track.at(e.s, e.x, T1, 1.9); word('counter', T1); impact(); };
   Z.perfect = () => { snd.scratch(); Z.pop = Math.max(Z.pop, .35); say('perfect', .35); if (Math.random() < .5) taunt('shrug', .6); };
   Z.frenzy = () => { Z.pop = 1; taunt('pump', 1.3, true); say('frenzy', .8); snd.shot('roar', .8); };
+  Z.revenge = () => { taunt('pump', 1.3, true); say(pick(['We even now?', 'Again tomorrow?', 'Bring a friend next time.']), 1); Z.pop = 1; };
   Z.stunt = n => { track.at(G.s + 1, G.x, T1, 2.1); word(n === 'Tail whip' ? 'boot' : 'fist', T1, 1.2); impact(); Z.pop = Math.max(Z.pop, .4); };
   Z.tag = () => { say('tag', .3); }; Z.boss = () => say('boss', 1);
   Z.nitro = () => { Z.pop = Math.max(Z.pop, .75); snd.backfire(); for (const e of hero.exhaust) flame(e, 9, 1.5); };

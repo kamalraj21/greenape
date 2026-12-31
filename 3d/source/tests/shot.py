@@ -1,10 +1,12 @@
 import sys,time,json
 from playwright.sync_api import sync_playwright
 # usage: shot.py out w h query script-lines...
+INIT=None
 def run(jobs,w=960,h=540,q='',mobile=False):
     with sync_playwright() as p:
         b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
         c=b.new_context(viewport=dict(width=w,height=h),has_touch=mobile,is_mobile=mobile,device_scale_factor=1);pg=c.new_page();log=[]
+        if INIT:pg.add_init_script(INIT)
         pg.on('console',lambda m:log.append(m.text[:900]) if m.type in('error','warning') else None);pg.on('pageerror',lambda e:log.append('PAGEERR '+str(e)[:900]))
         t=time.time();pg.goto('http://localhost:8790/index.html?step&'+q)
         try:pg.wait_for_function('window.READY===1',timeout=280000)

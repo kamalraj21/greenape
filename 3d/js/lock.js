@@ -9,10 +9,11 @@ export function makeLock(c) {
   const { G, F, hero, track, traffic, W, snd, pop, buzz, score, hurt, hitFx, sparks, jolt, ko, fling, say, fill, comboUp, streak, damageFx, boot, parkedBy, aimPt } = c, T1 = new V(), T2 = new V(), HP1 = new V(), HP2 = new V(), IM = new THREE.Matrix4();
   const K = { n: 0, won: 0, lost: 0, tm: 0 }; F.lock = null; F.lockT = -9; F.lk = K;
   const road = m => (G.nd > m || G.nd < -4 || !G.next) && !(G.tags && G.hd < m && G.hd > 0);
-  K.can = e => !F.lock && e.tough && e.k !== 'cop' && (e.lks || 0) < (e.boss ? 3 : 1) && F.t - F.lockT > (e.boss ? 8 : 5) && F.frenzy <= 0 && !(F.raging > 0) && !F.stunt && !F.fly() && G.mode === 'ride' && G.y < .05 && !G.can && road(30) && !W.ramps.some(r => { const d = track.delta(r.s, G.s); return d > -4 && d < 45; }) && G.inv < 1.4 && Math.abs(track.delta(e.s, G.s)) < 2.6 && Math.abs(e.x - G.x) < 3.4 && ['ride', 'stun', 'wind'].includes(e.st);
+  K.can = e => !F.lock && e.tough && e.k !== 'cop' && (e.lks || 0) < (e.boss ? 3 : e.rv ? 2 : 1) && !e.flee && F.t - F.lockT > (e.boss ? 8 : 5) && F.frenzy <= 0 && !(F.raging > 0) && !F.stunt && !F.fly() && G.mode === 'ride' && G.y < .05 && !G.can && road(30) && !W.ramps.some(r => { const d = track.delta(r.s, G.s); return d > -4 && d < 45; }) && G.inv < 1.4 && Math.abs(track.delta(e.s, G.s)) < 2.6 && Math.abs(e.x - G.x) < 3.4 && ['ride', 'stun', 'wind'].includes(e.st);
   K.start = e => {
     const side = Math.sign(e.x - G.x || 1); e.lks = (e.lks || 0) + 1; e.st = 'lock'; e.tt = 0; e.w = 0; e.it = e.rig.S.item; e.rig.S.item = null; F.tell = null; G.lunge = null; F.kick = 0; hero.S.kick = hero.S.kk = hero.S.cham = 0; K.n++;
     F.lock = { e, side, b: 0, t: 0, vG: G.vx * .4, vE: 0, ph: 'rest', pt: 0, need: rnd(.75, 1.0), cd: 0, jab: 0, kerb: 0, att: 0, trap: 0, m: (MASS[e.k] || 1) * (e.boss ? 1.25 : 1) };
+    if (F.ch) { F.lock.b = .13 * F.ch; F.ch = 0; }   // a charged fist starts him off balance
     hero.S.P.kick({ cr: -side * 9, cy: side * 6, st: 12, br: side * 3 }); e.rig.S.P.kick({ cr: side * 7, st: 10 }); snd.shot('clank', .7, .9); snd.crash(.3); G.shake = Math.max(G.shake, .4); buzz(40); pop('Lock-up!', '#ffc21a', true); if (LINE[e.k]) say(e, LINE[e.k][K.n % 2], 1.3, true); trap();
   };
   // something to shove him into: a car in the lanes on his side, far enough off to see it coming
@@ -33,9 +34,9 @@ export function makeLock(c) {
   };
   function rest(t) { const L = F.lock; L.ph = 'rest'; L.pt = 0; L.need = t; L.e.w = 0; }
   function clash(u) {
-    const L = F.lock, e = L.e, s = L.side, pw = clamp(G.v / 20, .7, 1.5), pG = (L.st * s > .2 ? Math.max(0, L.vG * s) : 0) * pw, pE = Math.max(0, -L.vE * s) * L.m, db = clamp((pG * .045 - pE * (.034 + Math.min(.016, c.lvl() * .002)) * (G.runs < 4 ? .6 : 1)) * (L.t > 3.5 ? 1.7 : 1), -.36, L.t > 3.5 ? .38 : .26), k = clamp(u / 9), vm = (L.vG + L.vE * L.m) / (1 + L.m);
+    const L = F.lock, e = L.e, s = L.side, pw = clamp(G.v / 20, .7, 1.5), pG = (L.st * s > .2 ? Math.max(0, L.vG * s) : 0) * pw, pE = Math.max(0, -L.vE * s) * L.m, db0 = clamp((pG * .045 - pE * (.034 + Math.min(.016, c.lvl() * .002)) * (G.runs < 4 ? .6 : 1)) * (L.t > 3.5 ? 1.7 : 1), -.36, L.t > 3.5 ? .38 : .26), k = clamp(u / 9), vm = (L.vG + L.vE * L.m) / (1 + L.m); let db = db0;
     L.cd = .16; L.jab = 0; L.vG = vm - s * u * .22; L.vE = vm + s * u * .22 / L.m; track.at(G.s + .3, (G.x + e.x) / 2, T1, 1.0); if (k > .35) hitFx(T1, k > .7); sparks(T1, 8 + 22 * k, [4, 2, .6], 6); snd.strike('kick', k > .55, s * .2); if (k > .5) snd.shot('clank', .5 * k, rnd(.85, 1.1)); G.shake = Math.max(G.shake, .2 + .5 * k); G.kick = (db > 0 ? s : -s) * k; G.stop = .03 + .05 * k; buzz(15 + 40 * k);
-    jolt(e.rig, s, db > 0 ? .4 + k * .8 : .25); jolt(hero, -s, db < 0 ? .4 + k * .8 : .25); if (db > .05) L.hot = 1.3; if (db > .12) { score(12); fill(5); G.punch = Math.max(G.punch || 0, .6 * k); } if (L.ph === 'slam') rest(rnd(.75, 1.15) - Math.min(.3, c.lvl() * .03)); bal(db);
+    jolt(e.rig, s, db > 0 ? .4 + k * .8 : .25); jolt(hero, -s, db < 0 ? .4 + k * .8 : .25); if (db > .05) { L.hot = 1.3; if (F.ch) { db = Math.min(.5, db * (1 + .3 * F.ch)); F.ch = 0; } } if (db > .12) { score(12); fill(5); G.punch = Math.max(G.punch || 0, .6 * k); } if (L.ph === 'slam') rest(rnd(.75, 1.15) - Math.min(.3, c.lvl() * .03)); bal(db);
   }
   // sideways physics for both bikes, in small steps. st is the player's steering.
   K.steer = (st, dt) => {
