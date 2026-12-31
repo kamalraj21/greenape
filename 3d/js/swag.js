@@ -31,7 +31,7 @@ export function makeSwag({ G, F, hero, snd, scene, track, pipe, add, fight, dir,
   Z.ko = (e, why, far) => { const m = F.item; track.at(e.s, e.x, T1, 1.9); word(far ? 'paint' : why && /Into|Parked|Curbed|Two/.test(why) ? 'boot' : m && m !== 'bomb' ? 'metal' : 'fist', T1, e.boss ? 1.5 : 1.15); if (!far) impact(); snd.stab(.8, pick([1, 1, 1.189, .891])); Z.pop = Math.max(Z.pop, .8); taunt(pick(['pump', 'pump', 'point', 'shrug']), .8); say('ko', .38); };
   Z.counter = e => { track.at(e.s, e.x, T1, 1.9); word('counter', T1); impact(); };
   Z.perfect = () => { snd.scratch(); Z.pop = Math.max(Z.pop, .35); say('perfect', .35); if (Math.random() < .5) taunt('shrug', .6); };
-  Z.frenzy = () => { Z.pop = 1; taunt('pump', 1.3, true); say('frenzy', .8); snd.shot('call', .62); };
+  Z.frenzy = () => { Z.pop = 1; taunt('pump', 1.3, true); say('frenzy', .8); snd.shot('roar', .8); };
   Z.tag = () => { say('tag', .3); }; Z.boss = () => say('boss', 1);
   Z.nitro = () => { Z.pop = Math.max(Z.pop, .75); snd.backfire(); for (const e of hero.exhaust) flame(e, 9, 1.5); };
   function flame(e, n, k = 1) { hero.tilt.updateWorldMatrix(true, false); for (let i = 0; i < n; i++) { T1.copy(e).applyMatrix4(hero.tilt.matrixWorld); track.at(G.s - 5, G.x, T2).sub(track.at(G.s, G.x, V0)).normalize().multiplyScalar(rnd(1, 6) * k - G.v * .85); T2.x += rnd(-.5, .5); T2.y += rnd(0, .8); T2.z += rnd(-.5, .5); add.emit(T1, T2.clone(), { life: rnd(.08, .2), size: rnd(.12, .30) * k, grow: -.3, r: 3.4, g: 1.2, b: .3, a: .7 }); } }
