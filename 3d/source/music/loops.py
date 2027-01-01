@@ -5,7 +5,7 @@ def load(f):
     H,P=librosa.effects.hpss(y);o=librosa.onset.onset_strength(y=y,sr=sr,hop_length=h,aggregate=np.median)
     S=abs(librosa.stft(P,n_fft=1024,hop_length=h));fr=librosa.fft_frequencies(sr=sr,n_fft=1024);d=lambda a,b:np.maximum(0,np.diff(np.log1p(20*S[(fr>=a)&(fr<b)]).mean(0),prepend=0))
     low,mid,al=d(30,140),d(1200,5000),d(30,9000)
-    _,b=librosa.beat.beat_track(onset_envelope=al,sr=sr,hop_length=h,start_bpm=133,tightness=600);t=b*h/sr
+    _,b=librosa.beat.beat_track(onset_envelope=al,sr=sr,hop_length=h,start_bpm=float(__import__('os').environ.get('BPM','133')),tightness=600);t=b*h/sr
     # straighten: robust local line through 17 beats
     k=np.arange(len(t));g=np.empty(len(t))
     for i in k:
@@ -15,7 +15,7 @@ def load(f):
     C=librosa.feature.chroma_cqt(y=H,sr=sr,hop_length=512);cb=librosa.util.sync(C,(g*sr/512).astype(int));ch=np.array([1-np.dot(cb[:,i],cb[:,i-1])/(np.linalg.norm(cb[:,i])*np.linalg.norm(cb[:,i-1])+1e-9) if 0<i<cb.shape[1] else 0 for i in range(len(g))]);hc=[ch[p::4].mean() for p in range(4)]
     return y,sr,g,sc,hc,low,mid,C
 if __name__=='__main__':
-    for f in('cruise','fight','rage'):
+    for f in (sys.argv[1:] or ('cruise','fight','rage')):
         y,sr,g,sc,hc,low,mid,C=load(f);iv=np.diff(g)
         print(f,len(g),'beats, local bpm %.1f..%.1f'%(60/iv.max(),60/iv.min()),'phase drums',np.round(sc,3),'chords',np.round(hc,3))
         p=int(np.argmax(np.array(sc)/max(sc)+np.array(hc)/max(hc)));bars=g[p::4];nb=len(bars)-1
