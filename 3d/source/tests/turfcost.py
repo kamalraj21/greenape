@@ -1,0 +1,3 @@
+import sys;sys.path.insert(0,'/home/claude/g3d/tools');from shot import run
+J="const S=(k=1)=>{for(let i=0;i<k;i++)advance(1/60)};play();GA.dir.stop();GA.beats.t=99;S(120);const gl=renderer.getContext(),px=new Uint8Array(4);const ms=()=>{const a=[];for(let i=0;i<24;i++){const t=performance.now();pipe.render();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);a.push(performance.now()-t)}return +a.sort((x,y)=>x-y)[12].toFixed(1)};const o=[];for(const d of[-26,20,70]){G.s=track.wrap(W.walls[1].s+d);S(10);const r=[ms()];if(GA.turf){W.walls[1].hit=true;S(200);G.s=track.wrap(W.walls[1].s+d);S(10);r.push(ms());W.walls[1].hit=false;S(200)}o.push(r)}return o"
+run([('',J)],740,360,'gfx=low',True)

@@ -53,6 +53,7 @@ const RIM = (pw, amt) => `{ float f = pow(1. - clamp(dot(normal, normalize(vView
         float sd = dot(normal, vWR) * .5 + .5; outgoingLight += mix(uRimL, uRimR, sd) * f * float(${amt.toFixed(2)}) * (.25 + diffuseColor.rgb * 2.2); outgoingLight = mix(outgoingLight, vec3(1.6, .1, .08), uFlash * .6); }`;
 const VWR = 'vWR = normalize(mat3(viewMatrix) * mat3(modelMatrix) * vec3(-1.,0.,0.));';
 export function surface(m, { tex, scale = 6, amount = .5, patch, front, face, eye, emb, rimPow = 3, rimAmt = .55, key, tint, chop, back, u, lift = 0 }) {
+  (m.defines ??= {}).VIVID = '';   // keeps its colour in a drained block (turf.js)
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, rim, life, { uDet: { value: tex || null }, uPatch: { value: patch || null }, uFront: { value: front || null }, uFC: { value: face?.c || null }, uFN: { value: face?.n || null }, uTint: { value: tint || null }, uEmb: { value: emb || back?.[0] || null } }, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRP, vRN, vWR;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRP = position; vRN = normal; ' + VWR);
@@ -90,6 +91,7 @@ export function surface(m, { tex, scale = 6, amount = .5, patch, front, face, ey
 // Groomed fur. Shells: thin layers pushed out along the hair direction, each keeping only the strands that reach it.
 // Strands: real geometry for the outline and the mohawk. Both bend with uSway, so hair lags and flutters.
 export function fur(m, { shells = 0, stiff = 1, rimAmt = .7, soft, lift = 0, lo = .20, hi = 1.55 }) {
+  (m.defines ??= {}).VIVID = '';
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, rim, life);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
