@@ -1,9 +1,9 @@
 // The three gangs and the crooked badge: names, accent colours, lines they say, and emblems drawn from scratch.
 import { THREE } from './core.js';
 export const CULT = {
-  rat: { name: 'The Gnaw', col: '#d8432b', cloth: '#1c1411', bike: '#8a1f14', lines: ['Feed the Gnaw!', 'Fresh fur!', 'Teeth out, boys!'], pitch: 520 },
-  boar: { name: 'The Tallow', col: '#a477e0', cloth: '#1a1024', bike: '#40226b', lines: ['Your wick is short.', 'Kneel to the Tallow.', 'Snuff him out.'], pitch: 130 },
-  hyena: { name: 'The Grin', col: '#f08a24', cloth: '#17120d', bike: '#b8ad98', lines: ['Smile for the Grin!', 'Why so green?', 'Heh heh heh heh.'], pitch: 330 },
+  rat: { name: 'The Gnaw', col: '#d8432b', cloth: '#1c1411', bike: '#8a1f14', lines: ['Feed the Gnaw!', 'Fresh fur!', 'Teeth out, boys!', 'No colour here!'], pitch: 520 },
+  boar: { name: 'The Tallow', col: '#a477e0', cloth: '#1a1024', bike: '#40226b', lines: ['Your wick is short.', 'Kneel to the Tallow.', 'Snuff him out.', 'Grey is holy.'], pitch: 130 },
+  hyena: { name: 'The Grin', col: '#f08a24', cloth: '#17120d', bike: '#b8ad98', lines: ['Smile for the Grin!', 'Why so green?', 'Heh heh heh heh.', 'Keep it grey!'], pitch: 330 },
   cop: { name: 'Officer Kickback', col: '#e3b34a', cloth: '#0d1730', bike: '#d5dae2', lines: [], pitch: 170 }
 };
 export const APE = { paid: 'Keep the change.' };

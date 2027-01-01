@@ -25,15 +25,49 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <body data-play="0" data-spray="0" data-can="0">
 <canvas id="c" aria-label="Greenape 3D game view"></canvas><div id="zone"></div>
 <style>
-#load,#menu,#over,#pause{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:16px;padding:calc(20px + var(--t)) calc(6vw + var(--r)) calc(20px + var(--b)) calc(6vw + var(--l))}
-#load{background:#0b0614}#load h1,#menu h1{font-size:clamp(54px,13vmin,124px);color:var(--green);text-shadow:.045em .045em 0 var(--pink)}
+#menu,#over,#pause{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:16px;padding:calc(20px + var(--t)) calc(6vw + var(--r)) calc(20px + var(--b)) calc(6vw + var(--l))}
+#menu h1{font-size:clamp(54px,13vmin,124px);color:var(--green);text-shadow:.045em .045em 0 var(--pink)}
 .tr{width:min(320px,70vw);height:8px;background:#fff2;border-radius:4px;overflow:hidden}.tr i{display:block;height:100%;background:var(--pink);transform:scaleX(0);transform-origin:0 0;transition:transform .2s}
 #menu{background:linear-gradient(90deg,#0b0614e0,#0b061499 38%,#0b061400 62%)}#menu p{margin:0;font-size:clamp(18px,2.6vmin,24px);max-width:23em;text-shadow:0 1px 6px #000}
 #best{color:#ffd23a;min-height:1.3em}
 @media(max-aspect-ratio:1/1){#menu{justify-content:flex-end;background:linear-gradient(0deg,#0b0614f2,#0b0614aa 42%,#0b061400 62%)}}
 </style>
-<div id="load"><h1>Greenape</h1><span id="loadmsg">Loading the city</span><div class="tr"><i id="bar"></i></div></div>
-<main id="menu" hidden><h1>Greenape<br>Night Run</h1><p>Smash the gangs, kick them into traffic and take back the walls.</p><div class="row modes"><button id="bmis" class="go">Missions</button><button id="broam" class="big">Free roam</button><button id="play" class="big">Night Run</button><button class="gar big">Garage</button></div><div id="best"></div><div class="row"><button class="snd" aria-pressed="true">Sound on</button><button class="gfx">Graphics</button></div></main>
+<style>
+/* Loading screen: the story as one comic page. It fills in while the game loads, so nobody waits for it. */
+#load{position:fixed;inset:0;z-index:9;background:#0a0710;display:grid;grid-template:auto 1fr auto/1fr;gap:10px;padding:calc(12px + var(--t)) calc(12px + var(--r)) calc(12px + var(--b)) calc(12px + var(--l));transition:opacity .45s,transform .45s}
+#load.bye{opacity:0;transform:scale(1.03);pointer-events:none}
+#load header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 4px}#load h1{font-size:38px;color:var(--green);text-shadow:2px 2px 0 var(--pink);transform:rotate(-2deg)}#load header span{font:800 17px/1 "Barlow Condensed";color:#fffc}
+#page{display:grid;gap:8px;min-height:0;grid-template:1fr 1.34fr 1.06fr/1fr 1fr}
+.pn{position:relative;text-wrap:balance;margin:0;min-height:0;min-width:0;}.pn i img,.pn figcaption{opacity:0}.pn figcaption{width:max-content}.pn:nth-child(1),.pn:nth-child(4){grid-column:1/-1}
+.pn.in{animation:pin .42s cubic-bezier(.2,1.5,.4,1)}@keyframes pin{from{transform:scale(.94)}}.pn.in img{opacity:1;transition:opacity .35s}.pn.in figcaption{opacity:1;transition:opacity .25s .3s}
+.pn i{position:absolute;inset:0;overflow:hidden;background:#16121e;border-radius:3px}.pn:nth-child(2) i{clip-path:polygon(0 0,100% 0,calc(100% - 26px) 100%,0 100%);right:-13px}.pn:nth-child(3) i{clip-path:polygon(26px 0,100% 0,100% 100%,0 100%);left:-13px}
+.pn img{width:100%;height:100%;object-fit:cover;display:block}.pn.in img{animation:kb 12s ease-out both}.pn:nth-child(3) img{object-position:50% 12%}.pn:nth-child(2) img{object-position:50% 18%}@keyframes kb{from{transform:scale(1.09)}to{transform:none}}
+.pn figcaption{position:absolute;left:8px;top:8px;max-width:min(78%,17em);background:#fff6dc;color:#15101c;font:800 17px/1.12 "Barlow Condensed";padding:6px 10px 7px;box-shadow:3px 3px 0 #0a0710;transform:rotate(-.8deg);z-index:1}.pn:nth-child(4) figcaption,.pn:nth-child(3) figcaption{left:auto;right:8px;top:auto;bottom:8px;transform:rotate(.8deg)}.pn:nth-child(2) figcaption{top:auto;bottom:8px;max-width:78%}.pn:nth-child(4) figcaption{background:var(--green)}
+#load footer{min-height:56px;display:grid;align-items:center;padding:0 4px;position:relative}#lrow{display:grid;grid-template-columns:1fr auto;gap:5px 12px;align-items:center;font:800 17px/1.1 "Barlow Condensed";transition:opacity .2s}#loadmsg{color:#fffc;font-weight:600}#lpc{color:#fff;font-variant-numeric:tabular-nums}
+#spr{grid-column:1/-1;width:100%;height:16px;display:block;overflow:visible}#lgo{position:absolute;inset:0;width:100%;min-height:56px;font-size:25px;opacity:0;pointer-events:none;transition:opacity .2s}#load.ready #lgo{opacity:1;pointer-events:auto}#load.ready #lrow{opacity:0}
+@media(min-aspect-ratio:1/1){#page{grid-template:1fr/1.18fr .92fr .92fr 1.3fr}.pn:nth-child(1),.pn:nth-child(4){grid-column:auto}.pn:nth-child(4) figcaption{max-width:80%}#load footer{max-width:520px;width:100%;justify-self:center}}
+@media(max-height:460px){#load{gap:7px;padding-top:calc(7px + var(--t));padding-bottom:calc(7px + var(--b))}#load h1{font-size:27px}#load footer,#lgo{min-height:44px}.pn figcaption{font-size:15px;padding:4px 8px 5px}}@media(max-width:345px){.pn figcaption{font-size:15px}}
+@media(min-width:1000px) and (min-height:600px){.pn figcaption{font-size:24px;padding:9px 14px 10px}#load h1{font-size:60px}#load{padding:28px 36px;gap:20px}#page{gap:12px}}
+@media(prefers-reduced-motion:reduce){.pn img,.pn.in{animation:none}}
+</style>
+<div id="load"><header><h1>Greenape</h1><span id="lhd">Night Run</span></header>
+<div id="page"><figure class="pn"><i><img src="art/s1.webp" alt="A wet city street at night, full of neon and colour" fetchpriority="high"></i><figcaption>This street used to be loud.</figcaption></figure><figure class="pn"><i><img src="art/s2.webp" alt="Three gang bosses, a hyena, a boar and a rat, ride through a grey street"></i><figcaption>Then three gangs drained its colour.</figcaption></figure><figure class="pn"><i><img src="art/s3.webp" alt="Greenape, a green ape with a pink mohawk, scowls on his chopper"></i><figcaption>They missed one ape.</figcaption></figure><figure class="pn"><i><img src="art/s4.webp" alt="Greenape rides off as green and pink paint light brings the street back"></i><figcaption>Every wall he paints brings a block back.</figcaption></figure></div>
+<footer><div id="lrow"><span id="loadmsg" role="status">Shaking the can</span><span id="lpc">0%</span><svg id="spr" viewBox="0 0 400 16" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="lg"><stop offset="0" stop-color="#ff2fae"/><stop offset=".55" stop-color="#ffb21a"/><stop offset="1" stop-color="#7dff3a"/></linearGradient><filter id="rgh" x="-2%" y="-60%" width="104%" height="220%"><feTurbulence type="fractalNoise" baseFrequency=".035 .16" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="9"/></filter><clipPath id="lc"><rect id="lcr" x="-10" y="-12" width="0" height="40"/></clipPath></defs><rect x="1" y="4" width="398" height="8" rx="4" fill="#ffffff1c"/><g clip-path="url(#lc)"><rect x="2" y="3" width="396" height="10" rx="5" fill="url(#lg)" filter="url(#rgh)"/></g></svg></div><button id="lgo" class="go" tabindex="-1">Take the street back</button></footer></div>
+<script>
+// Runs before the game code arrives. First visit: panels appear one by one and wait for a tap. Later visits: the whole page at once, then straight to the menu.
+(()=>{const $=i=>document.getElementById(i),L=$('load'),pn=[...document.querySelectorAll('.pn')],q=new URLSearchParams(location.search);let seen=false;try{seen=!!localStorage.getItem('ga3d_story')}catch{}
+const T=['Hit as the ring turns green to steal his weapon','Skim past a car to charge your next hit','Jump, then hit, for an air slam','Dodge at the last moment to open him up','Steer hard into a patrol car to dent it','Green means home: bank your REP there'];
+let p=0,tg=.05,n=0,at=-1e9,ok=null,rep=false;const msg=$('loadmsg');if(seen)msg.textContent=T[Math.floor(Math.random()*T.length)];
+const show=()=>{pn[n].classList.add('in');n++;at=performance.now()};
+const close=()=>{if(L.hidden||L.classList.contains('bye'))return;try{localStorage.setItem('ga3d_story','1')}catch{}L.classList.add('bye');const f=ok;ok=null;f&&f();setTimeout(()=>{L.hidden=true},460)};
+const tick=()=>{if(L.hidden)return;p+=(tg-p)*.09;if(tg>=1&&p>.985)p=1;$('lcr').setAttribute('width',10+p*400);$('lpc').textContent=Math.round(p*100)+'%';
+if(seen&&!rep)while(n<4)show();else if(n<4&&performance.now()-at>(rep?500:1500)&&pn[n].querySelector('img').complete)show();
+if(ok&&p>=1&&!L.classList.contains('ready')){if(seen&&!rep){close();return}if(n===4&&performance.now()-at>900){L.classList.add('ready');const b=$('lgo');b.tabIndex=0;if(!matchMedia('(pointer:coarse)').matches)b.focus({preventScroll:true})}}requestAnimationFrame(tick)};
+window.LOAD={p:v=>{tg=Math.max(tg,Math.min(1,v))},say:t=>{if(!seen)msg.textContent=t},fail:t=>{msg.textContent=t;$('lpc').textContent=''},done:f=>{tg=1;ok=f;if(q.has('step')&&!q.has('story')){p=1;L.hidden=true;ok=null;f()}},
+again:f=>{rep=true;n=0;p=1;tg=1;ok=f;at=-1e9;pn.forEach(e=>e.classList.remove('in'));L.classList.remove('bye','ready');$('lgo').textContent='Back';$('lhd').textContent='The story so far';$('lrow').style.visibility='hidden';L.hidden=false;requestAnimationFrame(tick)}};
+L.addEventListener('click',()=>{if(L.classList.contains('ready'))close()});requestAnimationFrame(tick)})();
+</script>
+<main id="menu" hidden><h1>Greenape<br>Night Run</h1><p>The gangs drained this street grey. Smash them, paint their walls and bring it back.</p><div class="row modes"><button id="bmis" class="go">Missions</button><button id="broam" class="big">Free roam</button><button id="play" class="big">Night Run</button><button class="gar big">Garage</button></div><div id="best"></div><div class="row"><button id="bstory">Story</button><button class="snd" aria-pressed="true">Sound on</button><button class="gfx">Graphics</button></div></main>
 <style>
 /* HUD rules: one objective, one message, one accent. White on dark glass; colour only when it means something. */
 #hud{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .3s;text-shadow:0 1px 4px #000d;--amber:#ffc65a;--red:#ff4338}[data-play="1"] #hud{opacity:1}
