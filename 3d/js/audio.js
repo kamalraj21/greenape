@@ -1,6 +1,6 @@
 // Sound: a synthesised V-twin, three tracks (cruise, fight, rage) that hand over on the beat, and layered action sounds.
 import { TRACKS } from './tracks.js';
-export const BPM = 132; const VOL = { cruise: .50, fight: .54, rage: .68 };
+export const BPM = 132; const VOL = { cruise: .50, fight: .54, rage: .74 };
 export class Sound {
   constructor() { this.on = true; this.buf = {}; this.vol = .8; }
   async start(base) {
@@ -11,7 +11,7 @@ export class Sound {
     const s = this.eng = c.createBufferSource(); s.buffer = b; s.loop = true; const sh = c.createWaveShaper(), cv = new Float32Array(257); for (let i = 0; i < 257; i++) cv[i] = Math.tanh((i / 128 - 1) * 2.2); sh.curve = cv; this.ef = c.createBiquadFilter(); this.ef.type = 'lowpass'; this.ef.frequency.value = 700; this.eg = c.createGain(); this.eg.gain.value = 0; s.connect(sh); sh.connect(this.ef); this.ef.connect(this.eg); this.eg.connect(m); s.start();
     const nb = this.nb = c.createBuffer(1, sr * 2, sr), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1; const r = c.createBufferSource(); r.buffer = nb; r.loop = true; const rf = c.createBiquadFilter(); rf.type = 'bandpass'; rf.frequency.value = 5200; rf.Q.value = .4; const rg = c.createGain(); rg.gain.value = .028; r.connect(rf); rf.connect(rg); rg.connect(m); r.start();
     const w = c.createBufferSource(); w.buffer = nb; w.loop = true; this.wf = c.createBiquadFilter(); this.wf.type = 'lowpass'; this.wf.frequency.value = 300; this.wg = c.createGain(); this.wg.gain.value = 0; w.connect(this.wf); this.wf.connect(this.wg); this.wg.connect(m); w.start();
-    await Promise.all(['cruise', 'fight', 'rage_',  'siren', 'spray', 'ape', 'stab', 'hit0', 'hit1', 'hit2', 'big0', 'big1', 'kick', 'bat', 'chain', 'rattle', 'crash0', 'crash1', 'clank', 'boom', 'gun', 'horn', 'pass', 'skid', 'nitro', 'splash0', 'splash1', 'shake', 'burst', 'rage', 'ook', 'roar'].map(async f => { try { this.buf[f] = await c.decodeAudioData(await (await fetch(base + (f === 'rage_' ? 'anthem' : f) + '.mp3')).arrayBuffer()); } catch (e) { } }));
+    await Promise.all(['cruise', 'fight', 'rage_',  'siren', 'spray', 'ape', 'stab', 'hit0', 'hit1', 'hit2', 'big0', 'big1', 'kick', 'bat', 'chain', 'rattle', 'crash0', 'crash1', 'clank', 'boom', 'gun', 'horn', 'pass', 'skid', 'nitro', 'splash0', 'splash1', 'shake', 'burst', 'rage', 'smash', 'spent', 'ook', 'roar'].map(async f => { try { this.buf[f] = await c.decodeAudioData(await (await fetch(base + (f === 'rage_' ? 'anthem' : f) + '.mp3')).arrayBuffer()); } catch (e) { } }));
     const loop = (f, g, pn) => { if (!this.buf[f]) return null; const s = c.createBufferSource(); s.buffer = this.buf[f]; s.loop = true; const a = c.createGain(); a.gain.value = g; const q = c.createBiquadFilter(); q.type = 'lowpass'; q.frequency.value = 18000; s.connect(q); q.connect(a); let p = null; if (pn && c.createStereoPanner) { p = c.createStereoPanner(); a.connect(p); p.connect(m); } else a.connect(m); s.start(); return { a, q, p, s }; };
     this.deck = {}; for (const f in TRACKS) this.deck[f] = { ...TRACKS[f], buf: this.buf[f === 'rage' ? 'rage_' : f], turn: 0, left: null }; this.cur = null; if (this.deck.cruise.buf) this.swap('cruise', c.currentTime + .08, .4);
     this.sir = loop('siren', 0, true); this.spr = loop('spray', 0);
@@ -32,14 +32,14 @@ export class Sound {
   music(o) {
     const c = this.c, t = c.currentTime, u = this.cur; if (!u || t < (this.hold || 0)) return; const quiet = o.muffle, hot = o.heat && !quiet;
     if (hot) this.hotT = t; else this.coldT = t; let want = u.n; if (o.hi && !quiet) want = 'rage'; else if (u.n === 'rage' && !quiet && t - this.since < 5) want = 'rage'; else if (quiet) want = 'cruise'; else if (u.n === 'rage') want = hot || t - (this.hotT ?? -9) < 4 ? 'fight' : 'cruise'; else if (u.n === 'cruise' && hot && t - (this.coldT ?? -9) > .5 && t - this.since > 6) want = 'fight'; else if (u.n === 'fight' && t - (this.hotT ?? -9) > 4 && t - this.since > 12) want = 'cruise';
-    if (want !== u.n) { const T = want === 'rage' ? this.next(1, .10) : this.next(u.n === 'rage' ? 1 : 4, .06); if (want === 'rage') { this.md.gain.cancelScheduledValues(t); this.md.gain.setTargetAtTime(.03, t, .02); this.md.gain.setValueAtTime(1, T); this.mf.frequency.cancelScheduledValues(t); this.mf.frequency.setValueAtTime(19000, T); this.noise(Math.max(.08, T - t), 700, 7000, .2); }   // a breath of silence, then it lands
+    if (want !== u.n) { const T = want === 'rage' ? this.next(1, Math.max(.10, (this.rageAt || 0) - t)) : this.next(u.n === 'rage' ? 1 : 4, .06); if (want === 'rage') { this.md.gain.cancelScheduledValues(t); this.md.gain.setTargetAtTime(.03, t, .02); this.md.gain.setValueAtTime(1, T); this.mf.frequency.cancelScheduledValues(t); this.mf.frequency.setValueAtTime(19000, T); this.hush = T - .02; if (T - t < .7) this.noise(Math.max(.08, T - t), 700, 7000, .2); }   // a breath of silence, then it lands
       this.swap(want, T, want === 'rage' ? .02 : .30); this.hold = T + .4; return; }
     const rest = o.calm || (u.n === 'cruise' && (t - this.since) % 58 > 43.6);   // painting, and eight bars of every long quiet ride, give the ears a rest
     this.set(u.g.gain, VOL[u.n] * (rest ? .62 : 1), .3);
     if (t > (this.dipT || 0)) this.set(this.mf.frequency, quiet ? 1400 : o.slow ? 1300 : rest ? 3200 : 19000, o.slow ? .04 : .15);
   }
   volume(v) { this.vol = v; if (this.mv) this.set(this.mv.gain, v ** 1.6 * 1.43, .03); }
-  duck(k = .45, l = .22) { if (!this.md || this.c.currentTime < (this.hold || 0)) return; const g = this.md.gain, t = this.c.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(k, t); g.linearRampToValueAtTime(1, t + l); }
+  duck(k = .45, l = .22) { if (this.c && this.c.currentTime < (this.hush || 0)) return; if (!this.md || this.c.currentTime < (this.hold || 0)) return; const g = this.md.gain, t = this.c.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(k, t); g.linearRampToValueAtTime(1, t + l); }
   dip() { if (!this.mf) return; const f = this.mf.frequency, t = this.c.currentTime; this.dipT = t + .75; f.cancelScheduledValues(t); f.setValueAtTime(420, t); f.setTargetAtTime(520, t + .01, .1); f.setTargetAtTime(19000, t + .55, .15); this.duck(.35, .5); }
   stab(g = .7, rate = 1) { if (!this.c || this.c.currentTime < (this.sT || 0)) return; this.sT = this.c.currentTime + .45; this.shot('stab', g * .75, rate); this.duck(.4, .35); }
   scratch() { this.shot('ook', .6, .94 + Math.random() * .16); }
@@ -53,6 +53,10 @@ export class Sound {
   crash(g = .7) { if (!this.c) return; if (g < .45) return this.shot('clank', Math.min(.8, g * 1.7), .88 + Math.random() * .28); this.any('crash', 2, Math.min(1, g * 1.15), .1); this.duck(.45, .4); }
   noise(t, f0, f1, g, type = 'bandpass', q = 1) { if (!this.c) return; const c = this.c, s = c.createBufferSource(), a = c.createGain(), f = c.createBiquadFilter(), T = c.currentTime; s.buffer = this.nb; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, T); f.frequency.exponentialRampToValueAtTime(f1, T + t); a.gain.setValueAtTime(g, T); a.gain.exponentialRampToValueAtTime(.001, T + t); s.connect(f); f.connect(a); a.connect(this.m); s.start(T, Math.random()); s.stop(T + t + .02); }
   whoosh(r = 1) { this.noise(.18, 500 * r, 2600 * r, .30, 'bandpass', 1.4); }
+  // every smash during Rage lands a little higher than the last, so a rampage climbs
+  // chest beats and the roar get the stage to themselves, then the drums land on the beat
+  roarUp() { if (!this.c) return; const t = this.c.currentTime; this.rageAt = t + .95; if (this.cur?.n === 'rage') this.duck(.12, 1.0); this.shot('rage', 1); }
+  smash(n = 0, pan = 0) { if (!this.c || this.c.currentTime < (this.smT || 0)) return; this.smT = this.c.currentTime + .07; this.shot('smash', 1, Math.min(1.45, .92 + n * .05) + Math.random() * .03, pan); this.duck(.42, .22); }
   thump(g = 1) { if (!this.c) return; g >= 1 ? this.any('big', 2, .8, .08) : this.any('hit', 3, .8 * g, .1); this.duck(1 - .4 * Math.min(1, g), .16); }
   crack() { this.shot('clank', .45, 1.3); }
   gun() { this.shot('gun', 1, .94 + Math.random() * .12); this.duck(.4, .4); }

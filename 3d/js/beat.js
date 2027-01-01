@@ -23,7 +23,7 @@ export function makeBeats({ A, G, F, fight, track, traffic, W, scene, snd, mix, 
     squeeze: () => { const c = spare(2); if (c.length < 2) return false; const wide = Math.random() < .5; c.forEach((o, i) => Object.assign(o, { sq: true, dir: -1, v: -10.5, s: track.wrap(G.s + 105 + i * (wide ? 16 : 1)), x: i ? -5.4 : -1.7, near: false, spin: 0, y: 0, sv: 0, vy: 0, hit: false })); return true; }
   };
   B.step = dt => {
-    quick(dt); if (G.mode !== 'ride') return; if (G.inv > 2) B.t = Math.max(B.t, 1.6);   // a breath after getting hurt
+    quick(dt); if (G.mode !== 'ride') return; if (F.lock) { B.t = Math.max(B.t, .9); return; } if (G.inv > 2) B.t = Math.max(B.t, 1.6);   // a breath after getting hurt
     if ((B.t -= dt) > 0) return; const live = F.foes().filter(e => e.k !== 'cop').length, max = F.crowd > 1 ? 0 : Math.min(2, (G.tags < 2 ? 1 : 2) + (F.raging > 0 ? 1 : 0)), near = G.nd < 30 && G.nd > -4, home = G.tags && G.hd < 26 && G.hd > 0;
     if ((near && !(G.nd > 18)) || home) { B.t = .3; return; }
     // one big thing at a time: wait while something is still coming, and never drop an obstacle into a live fight
@@ -50,7 +50,7 @@ export function makeBeats({ A, G, F, fight, track, traffic, W, scene, snd, mix, 
   tags.forEach(clean);
   function quick(dt) {
     let z = null; for (const q of tags) { const d = track.delta(q.s, G.s), vis = Math.abs(d) < 105; q.g.visible = vis; q.r.visible = vis && !q.done && G.mode !== 'spray'; if (d < -110 && q.done) clean(q); if (!q.done && d < 16 && d > -1.5 && q.side * G.x > 1.2 && G.mode === 'ride') z = q; }
-    G.quick = z && !F.foes().some(e => e.st === 'wind' && gap(e.s, G.s) < 4) ? z : null;
+    G.quick = z && !F.lock && !F.foes().some(e => e.st === 'wind' && gap(e.s, G.s) < 4) ? z : null;
     if (B.sp > 0) { B.sp -= dt; const S = hero.S, q = B.on; if (F.atk <= 0) { S.act = 'aim'; S.actSide = q.side > 0 ? -1 : 1; S.actK = 0; S.actW = clamp(B.sp * 6); S.actDir.set(-q.side * .8, .1, clamp(track.delta(q.s, G.s) / 8, -.5, .8)).normalize(); if (B.sp <= 0) S.act = null; }
       track.at(G.s + .5, G.x + q.side * .7, T1, 1.75 + G.y); q.g.getWorldPosition(T2); T2.y += 1.5; T2.sub(T1); const c = COL[q.i % COL.length]; for (let i = 0; i < 3; i++) mix.emit(T1, T2.clone().multiplyScalar(2.6).add(new V(rnd(-1, 1), rnd(-.6, .8), rnd(-1, 1))), { life: .36, size: .06, grow: 1.4, r: c.r, g: c.g, b: c.b, a: .4, k: 1 }); }
   }

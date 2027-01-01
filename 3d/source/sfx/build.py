@@ -54,11 +54,18 @@ while i<len(A)-3000:
 def gr(k,r):s=norm(A[on[k%len(on)]:][:int(.26*sr)]);s=s*np.minimum(1,(len(s)-np.arange(len(s)))/(.07*sr));return resample(s,int(len(s)/r))
 R=L('roar.flac',1.,.02,1.3)
 def warp(x,f):n=int(len(x)*1.05/np.mean(f));p=np.cumsum(np.interp(np.arange(n)/n,np.linspace(0,1,len(f)),f));return np.interp(p,np.arange(len(x)),x,right=0)
-parts=[];at=0
-for i in range(8):parts.append((at,gr(i,.92+.09*i),.42+.07*i));at+=.185-.014*i
-howl=warp(R,(1.25,1.75,1.65,1.9,1.35));low2=warp(R,(.75,.95,.8))
-parts+=[(at,norm(howl),1.),(at+.02,norm(low2),.6),(at+.42,norm(warp(R,(1.5,2.1,1.9,1.5))),.62),(at,norm(slap(.5,.09)),.5)]
-b=mix(2.7,*parts);ir=nz(int(.9*sr))*E(int(.9*sr),.18);ir/=np.sqrt((ir**2).sum());b=b+.16*fftconvolve(b,filt(ir,4200))[:len(b)];out('rage',b,1.9,.92,'128k',.25)
+# Rage: four chest beats that speed up, then the roar hits at once with a blast under it, three voices deep, and a second roar climbs over the tail
+def chest(f,g=1.):n=int(.22*sr);t=T(n);return norm(np.tanh(2.4*(np.sin(2*np.pi*np.cumsum(f+f*np.exp(-t/.02))/sr)*np.exp(-t/.06)+.8*norm(bp(nz(n),300,1700))*np.exp(-t/.03)+.35*norm(bp(nz(n),1800,5200))*np.exp(-t/.008))))*g
+howl=warp(R,(1.05,1.55,1.45,1.6,1.15));low2=warp(R,(.62,.80,.72,.60));hi=warp(R,(1.55,2.05,1.95,2.2,1.6));at=.40
+growl=lambda x,f=31:x*(1+.55*np.sign(np.sin(2*np.pi*f*T(len(x)))))   # flutter in the throat
+def grit(x,d=3.):return norm(np.tanh(d*norm(x)))
+swell=(lambda n:norm(bp(nz(n),500,5000))*(T(n)/T(n)[-1])**2.6)(int(at*sr))
+parts=[(0,swell,.42)]+[(t,chest(f),g) for t,f,g in((0,105,.62),(.135,112,.70),(.245,120,.80),(.33,130,.92))]
+parts+=[(at,norm(low(44,.42)),1.0),(at,L('ex2.ogg'),.62),(at,norm(slap(.6,.07)),.8),(at,grit(growl(howl),2.4),1.15),(at,grit(growl(low2,24),3.4),.85),(at+.03,grit(hi,1.8),.42),(at+.40,grit(growl(warp(R,(1.3,1.80,1.95,1.6)),36),2.6),1.10),(at+.44,grit(low2,2.8),.80),(at+.84,grit(growl(warp(R,(1.5,2.1,2.0,1.4)),40),2.4),.95),(at+.86,grit(warp(R,(.8,.9,.7)),2.4),.60)]
+b=mix(2.6,*parts);ir=nz(int(1.1*sr))*E(int(1.1*sr),.22);ir/=np.sqrt((ir**2).sum());b=b+.15*fftconvolve(b,filt(ir,5200))[:len(b)];TILT['rage']=.7;out('rage',b,1.8,.93,'128k',.3)
+# what a smash sounds like while he rages: a body blow, a blast and torn metal in one
+TILT['smash']=1.3;out('smash',mix(1.0,(0,L('ph1.ogg',.8),1.),(0,norm(low(52,.24))[:int(sr)],.95),(0,L('ex0.ogg',1.1),.6),(.004,crunch(.10)[:int(.9*sr)],.75),(.01,norm(slap(.6,.05)),.9),(.03,L('Car_Hood_Close.ogg',.75,.12),.55),(.06,L('glass1.ogg',1.1),.28)),2.3,.92,'112k',.12)
+out('spent',mix(1.1,(0,grit(warp(R,(.95,.80,.62)),1.6),.8),(.0,low2,.4)),1.3,.8)
 out('ook',mix(.5,(0,gr(1,1.35),.8),(.15,gr(3,1.7),1.)),1.4,.8);out('roar',mix(1.3,(0,norm(warp(R,(1.05,1.35,1.2,1.))),1.),(0,low2,.45)),1.6,.85)
 
 z=L('air2.wav')[int(.12*sr):int(1.88*sr)];z=z/np.sqrt((z**2).mean())*.2+.13*norm(bp(nz(len(z)),1700,7500))*2;c=int(.2*sr);w=np.linspace(0,1,c);z[:c]=z[:c]*np.sqrt(w)+z[-c:]*np.sqrt(1-w);z=z[:-c];out('spray',np.concatenate([z,z[:int(.06*sr)]]),1.1,.7,fade=.001)

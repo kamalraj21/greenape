@@ -1,5 +1,6 @@
 import librosa,numpy as np,json
-for f in('cruise','fight','rage'):
+import sys
+for f in (sys.argv[1:] or ('cruise','fight','rage')):
     y,sr=librosa.load(f'/home/claude/g3d/music/suno_in/{f}.mp3',sr=22050);h=64
     J=json.load(open(f'/home/claude/g3d/music/suno_in/{f}.json'));B=np.array(J['beats'])[J['phase']:]
     S=abs(librosa.stft(y,n_fft=512,hop_length=h));fr=librosa.fft_frequencies(sr=sr,n_fft=512)

@@ -34,7 +34,7 @@ export function makeJobs({ G, F, fight, track, traffic, scene, snd, mix, add, po
   J.step = dt => {
     const ride = G.mode === 'ride', j = J.job; F.crowd = j ? (j.type === 'ambush' ? 2 : 1) : 0;
     if (v.on) stepVan(dt); if (!ride) return;
-    if (!j) { if ((J.wait -= dt) < 0 && !F.offer && !F.gang.some(e => e.on && e.k === 'cop') && F.raging <= 0 && !v.on && (G.nd > 45 || G.nd < 0)) start(); return; }
+    if (!j) { if ((J.wait -= dt) < 0 && !F.lock && !F.rv && !F.offer && !F.gang.some(e => e.on && e.k === 'cop') && F.raging <= 0 && !v.on && (G.nd > 45 || G.nd < 0)) start(); return; }
     j.t += dt;
     if (j.type === 'boss') { const e = j.e; if (e?.on && e.boss) { j.hp = e.hp; if (e.st === 'ko') win(600, 'Bounty'); } else if ((j.hold += dt) > 2.5) { j.hold = 0; boss(); } }
     else if (j.type === 'ambush') { F.next = Math.min(F.next, .8); if (F.kos - j.k0 >= j.need) win(450, 'Ambush broken'); else if (j.t > j.len) fail('They lost interest'); }
