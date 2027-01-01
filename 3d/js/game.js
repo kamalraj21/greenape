@@ -24,7 +24,7 @@ const TUNE = { cruise: 20.5, nitro: 34, brake: 8, side: 10.5, jump: 8.0, grav: 1
 
 // ---------- loading, with real progress ----------
 const ASTRA = ['inferno', 'gilt', 'vault', 'pursuit', 'street', 'marks', 'ritual', 'kick', 'rat', 'boar', 'hyena', 'gnash', 'wick', 'mama'], LH = Q.low ? 'lo' : 'hi';
-const files = { ...Object.fromEntries(ASTRA.map(f => [f, `${f}_${LH}.glb`])), ape: Q.low ? 'ape_lo.glb' : 'ape_hi.glb', car: 'car.glb', carLite: 'car_lite.glb', carLow: 'car_low.glb', arms: 'arms.glb', chop: Q.low ? 'chop_lo.glb' : 'chop_hi.glb', kit: 'kit.glb' }, tex = ['brick_c', 'brick_n', 'brick_r', 'plaster_c', 'plaster_n', 'road_c', 'road_n', 'road_r', 'leather_n', 'denim_n'];
+const files = { ...Object.fromEntries(ASTRA.map(f => [f, `${f}_${LH}.glb`])), ape: Q.low ? 'ape_lo.glb' : 'ape_hi.glb', car: 'car.glb', carLite: 'car_lite.glb', carLow: 'car_low.glb', arms: 'arms.glb', glove: 'glove.glb', chop: Q.low ? 'chop_lo.glb' : 'chop_hi.glb', kit: 'kit.glb' }, tex = ['brick_c', 'brick_n', 'brick_r', 'plaster_c', 'plaster_n', 'road_c', 'road_n', 'road_r', 'leather_n', 'denim_n'];
 let done = 0; const total = Object.keys(files).length + tex.length + ART.length + 12 + ASTRA.length * 3; const tick = x => { $('bar').style.transform = `scaleX(${++done / total})`; return x; };
 async function load() {
   const A = {}, gl = new GLTFLoader(), tl = new THREE.TextureLoader();
