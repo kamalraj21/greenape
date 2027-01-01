@@ -43,6 +43,7 @@ Then visit http://localhost:8000/3d/. Opening the file directly will not work, b
 | `js/phys.js` | Solid vehicles: scrapes, slams, takedowns and roof bounces |
 | `js/missions.js` | The ten missions (plain data at the top) and free roam |
 | `js/turf.js` | Drained gang blocks, and the colour that floods back when a wall is painted |
+| `js/track.js` | Anonymous play counts. See `ANALYTICS.md` |
 | `js/world.js` | The city, signs, ramps and gang props |
 | `js/cult.js` | Gang names, colours, symbols and lines |
 | `js/core.js` | Track, lighting and shared materials |
