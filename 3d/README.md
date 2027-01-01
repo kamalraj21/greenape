@@ -48,6 +48,10 @@ Then visit http://localhost:8000/3d/. Opening the file directly will not work, b
 | `js/core.js` | Track, lighting and shared materials |
 | `js/director.js`, `js/fx.js`, `js/audio.js`, `js/garage.js` | Action cameras, effects, sound and upgrades |
 
+## Loading screen and story
+
+The loading screen is a four-panel comic page in `index.html`, with art in `art/s1.webp` to `s4.webp`. To remake the panels, run `source/tests/stills.py`, then `source/assets/comic.py`. `source/assets/apegreen.py` sets the colour of Greenape's fur.
+
 ## Swap in a new character model
 
 Characters use one skinned mesh with 18 named bones. The full spec is in every character prompt in `source/prompts/index.html`.
