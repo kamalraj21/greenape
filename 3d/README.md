@@ -2,7 +2,7 @@
 
 The 3D version of Greenape: ride, fight the gangs, dodge the police, tag walls and bank your REP at the hideout. It is separate from the side-scroller in the root of this repo and changes nothing there.
 
-**Status: paused on 28 December 2026.** The game is complete and playable. The next step is more detailed models for some characters.
+**Status: playtest build, 1 January 2027.** Missions, free roam, Night Run and the garage are all playable. Next: feedback from the first players.
 
 ## Play
 
@@ -39,6 +39,10 @@ Then visit http://localhost:8000/3d/. Opening the file directly will not work, b
 | `js/swag.js` | Attitude: style rank, taunts, wheelies, comic hit words, one-liners and the beat |
 | `js/body.js` | Motion: springs for bodies, bikes and cars, and the keyframes for each punch, swing and throw |
 | `js/jobs.js` | Bounties with bosses, ambushes and the cash van |
+| `js/brain.js` | How gangs and police think, and Greenape's fighting styles |
+| `js/phys.js` | Solid vehicles: scrapes, slams, takedowns and roof bounces |
+| `js/missions.js` | The ten missions (plain data at the top) and free roam |
+| `js/turf.js` | Drained gang blocks, and the colour that floods back when a wall is painted |
 | `js/world.js` | The city, signs, ramps and gang props |
 | `js/cult.js` | Gang names, colours, symbols and lines |
 | `js/core.js` | Track, lighting and shared materials |

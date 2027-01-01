@@ -1,6 +1,7 @@
 // Attitude: style rank, taunts, wheelies, comic hit words and everything moving to the music.
 import { THREE, clamp, damp } from './core.js';
 import { BPM } from './audio.js';
+import { STYLE } from './brain.js';
 const V = THREE.Vector3, rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 export const RANKS = [['', '#fff'], ['Cheeky', '#8df0ff'], ['Nasty', '#ffc21a'], ['Savage', '#ff6a3a'], ['Legend', '#7dff3a']];
 const WORDS = { fist: ['KRAK!', 'BONK!', 'THWAK!', 'WHAM!'], metal: ['KLANG!', 'KRUNCH!', 'WHAM!'], paint: ['SPLAT!', 'SPLOSH!'], counter: ['NOPE!', 'DENIED!', 'OOK!'], boot: ['BOOT!', 'BYE!'] };
@@ -28,11 +29,13 @@ export function makeSwag({ G, F, hero, snd, scene, track, pipe, add, fight, dir,
   function cancel() { if (Z.mine) { if (S.act === Z.mine) { S.act = null; S.two = false; } Z.mine = null; } }
   const free = () => F.atk <= 0 && !(F.raging > 0) && (S.act === null || S.act === Z.mine) && (G.mode === 'ride' || G.mode === 'leave');
   function taunt(act, t = .75, both = false) { Z.q = { act, t, both, w: .3 }; }
-  Z.ko = (e, why, far) => { const m = F.item; track.at(e.s, e.x, T1, 1.9); word(far ? 'paint' : why && /Into|Parked|Curbed|Two/.test(why) ? 'boot' : m && m !== 'bomb' ? 'metal' : 'fist', T1, e.boss ? 1.5 : 1.15); if (!far) impact(); snd.stab(.8, pick([1, 1, 1.189, .891])); Z.pop = Math.max(Z.pop, .8); taunt(pick(['pump', 'pump', 'point', 'shrug']), .8); say('ko', .38); };
+  Z.ko = (e, why, far) => { const m = F.item; track.at(e.s, e.x, T1, 1.9); word(far ? 'paint' : why && /Into|Parked|Curbed|Two/.test(why) ? 'boot' : m && m !== 'bomb' ? 'metal' : 'fist', T1, e.boss ? 1.5 : 1.15); if (!far) impact(); snd.stab(.8, pick([1, 1, 1.189, .891])); Z.pop = Math.max(Z.pop, .8); { const q = STYLE[F.style]; taunt(q && Math.random() < .6 ? q.act : pick(['pump', 'pump', 'point', 'shrug']), .8); say(q && Math.random() < .6 ? pick(q.say) : 'ko', .38); } };
   Z.counter = e => { track.at(e.s, e.x, T1, 1.9); word('counter', T1); impact(); };
   Z.perfect = () => { snd.scratch(); Z.pop = Math.max(Z.pop, .35); say('perfect', .35); if (Math.random() < .5) taunt('shrug', .6); };
   Z.frenzy = () => { Z.pop = 1; taunt('pump', 1.3, true); say('frenzy', .8); snd.shot('roar', .8); };
   Z.revenge = () => { taunt('pump', 1.3, true); say(pick(['We even now?', 'Again tomorrow?', 'Bring a friend next time.']), 1); Z.pop = 1; };
+  Z.style = S => { taunt(S.act, 1.2, S.act === 'pump'); say(S.up, 1); Z.pop = 1; };
+  Z.corner = () => { taunt('chest', 1.1); say(pick(['Now it is personal.', 'Back off!', 'Last one standing is me.']), 1); Z.pop = 1; };
   Z.stunt = n => { track.at(G.s + 1, G.x, T1, 2.1); word(n === 'Tail whip' ? 'boot' : 'fist', T1, 1.2); impact(); Z.pop = Math.max(Z.pop, .4); };
   Z.tag = () => { say('tag', .3); }; Z.boss = () => say('boss', 1);
   Z.nitro = () => { Z.pop = Math.max(Z.pop, .75); snd.backfire(); for (const e of hero.exhaust) flame(e, 9, 1.5); };
@@ -48,7 +51,7 @@ export function makeSwag({ G, F, hero, snd, scene, track, pipe, add, fight, dir,
     if (hi && hit && G.mode === 'ride') for (const e of hero.exhaust) flame(e, 5, 1.2);
     Z.pop = damp(Z.pop, 0, 2.6, dt);
     if (Z.q && (Z.q.w -= dt) <= 0) { if (free()) { Z.mine = Z.q.act; Z.mt = Z.md = Z.q.t; S.act = Z.mine; S.two = Z.q.both; S.actSide = Z.q.both ? 1 : 1; S.actW = 0; S.actK = 0; Z.q = null; } else if (Z.q.w < -1) Z.q = null; }
-    const foe = F.gang.some(e => e.on && e.st !== 'ko' && Math.abs(track.delta(e.s, G.s)) < 13); Z.calm = G.mode === 'ride' && !foe && G.boost < .2 && !G.quick && G.y < .05 && Math.abs(G.vx) < 2.6 && !(G.nd > 0 && G.nd < 22) && G.t - (G.hurtAt ?? -9) > 3 ? Z.calm + dt : 0;
+    const foe = F.gang.some(e => e.on && e.st !== 'ko' && Math.abs(track.delta(e.s, G.s)) < 13); Z.calm = G.mode === 'ride' && !foe && !G.warn && !(G.sir > .5) && G.boost < .2 && !G.quick && G.y < .05 && Math.abs(G.vx) < 2.6 && !(G.nd > 0 && G.nd < 22) && G.t - (G.hurtAt ?? -9) > 3 ? Z.calm + dt : 0;
     if (!Z.mine && !Z.q && Z.calm > 1.3 && free()) { Z.mine = 'cool'; S.act = 'cool'; S.actSide = 1; S.two = false; S.actW = 0; S.actK = 0; if (Z.calm > 1.3 && Math.random() < .25) say('cruise', 1); }
     if (Z.mine) { if (!free() || S.act !== Z.mine) { cancel(); } else if (Z.mine === 'cool') { S.actW = damp(S.actW, Z.calm > 0 ? 1 : 0, Z.calm > 0 ? 4 : 11, dt); if (Z.calm <= 0 && S.actW < .04) cancel(); } else { Z.mt -= dt; const k = 1 - Z.mt / Z.md; S.actK = Z.mine === 'chest' ? .5 + .5 * Math.sin(b * Math.PI * 2) : Z.mine === 'pump' ? S.two ? .5 + .5 * Math.cos(b * Math.PI * 2) : .5 + .5 * Math.sin(k * Math.PI * 5 - 1.2) : k; S.actW = Math.min(1, k * 6, Z.mt * 6); S.jaw = Math.max(S.jaw || 0, Z.mine === 'chest' ? .9 : .35); if (Z.mt <= 0) cancel(); } }
   };

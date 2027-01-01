@@ -13,7 +13,7 @@ export function makeLock(c) {
   K.start = e => {
     const side = Math.sign(e.x - G.x || 1); e.lks = (e.lks || 0) + 1; e.st = 'lock'; e.tt = 0; e.w = 0; e.it = e.rig.S.item; e.rig.S.item = null; F.tell = null; G.lunge = null; F.kick = 0; hero.S.kick = hero.S.kk = hero.S.cham = 0; K.n++;
     F.lock = { e, side, b: 0, t: 0, vG: G.vx * .4, vE: 0, ph: 'rest', pt: 0, need: rnd(.75, 1.0), cd: 0, jab: 0, kerb: 0, att: 0, trap: 0, m: (MASS[e.k] || 1) * (e.boss ? 1.25 : 1) };
-    if (F.ch) { F.lock.b = .13 * F.ch; F.ch = 0; }   // a charged fist starts him off balance
+    if (F.style === 'brawl') F.lock.b = .15; if (F.ch) { F.lock.b += .13 * F.ch; F.ch = 0; }   // a charged fist starts him off balance
     hero.S.P.kick({ cr: -side * 9, cy: side * 6, st: 12, br: side * 3 }); e.rig.S.P.kick({ cr: side * 7, st: 10 }); snd.shot('clank', .7, .9); snd.crash(.3); G.shake = Math.max(G.shake, .4); buzz(40); pop('Lock-up!', '#ffc21a', true); if (LINE[e.k]) say(e, LINE[e.k][K.n % 2], 1.3, true); trap();
   };
   // something to shove him into: a car in the lanes on his side, far enough off to see it coming

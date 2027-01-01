@@ -1,0 +1,10 @@
+# how often solid things overlap in a real ride, pair by pair (seconds of overlap, and separate events)
+import sys;sys.path.insert(0,'/home/claude/g3d/tools');from shot import run
+J="""const {step}=GA;const box=o=>{const b=new (GA.cam.position.constructor)();return 0};
+const H={ape:[1.05,.38],rider:[1.05,.38],car:[2.15,.92],cop:[2.15,.92],van:[2.6,1.0],parked:[2.1,.9]};const C={};let T=0;const live=new Map();
+const list=()=>{const a=[['ape',G.s,G.x,G.y,'a']];for(const [i,e] of F.gang.entries())if(e.on&&e.st!=='ko')a.push(['rider',e.s,e.x,e.y||0,'r'+i]);for(const [i,c] of traffic.entries())if(!(c.up>0))a.push(['car',c.s,c.x,c.y||0,'t'+i]);for(const c of cops)if(c.on&&!(c.up>0))a.push(['cop',c.s,c.x,c.y||0,'c'+c.i]);if(F.van?.on)a.push(['van',F.van.s,F.van.x,F.van.y||0,'v']);return a};
+for(let n=0;n<RUNS;n++){play();let t=0;G.runs=9;G.heat=2;while(t<90&&G.mode!=='over'){t+=1/60;T+=1/60;G.heat=Math.max(G.heat,t>10?2:0);In.jump=In.kick=In.spray=In.brake=In.nitro=In.rage=In.hit=0;In.x=Math.sin(t*.9)*Math.sin(t*.37);if(Math.random()<.02)In.jump=1;if(Math.random()<.05)In.hit=1;if(Math.floor(t/6)%4===1)In.nitro=1;if(G.hp<3)G.hp=5;if(G.mode==='spray'){In.down=true;G.aim.set(.5+.46*Math.sin(t*1.5),.5+.4*Math.sin(t*8))}else In.down=false;step(1/60);
+if(G.mode!=='ride')continue;const a=list();for(const p of W.parked)if(Math.abs(track.delta(p.s,G.s))<30)a.push(['parked',p.s,p.x??p.side*PX,0,'p'+p.s]);
+for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){const A=a[i],B=a[j];if(A[0]==='parked'&&B[0]==='parked')continue;const ds=H[A[0]][0]+H[B[0]][0]-Math.abs(track.delta(A[1],B[1])),dx=H[A[0]][1]+H[B[0]][1]-Math.abs(A[2]-B[2]);const k=A[0]+'-'+B[0],id=A[4]+B[4];if(ds>.25&&dx>.15&&Math.abs(A[3]-B[3])<.9){const q=C[k]=C[k]||{sec:0,n:0,deep:0};q.sec+=1/60;q.deep=Math.max(q.deep,+Math.min(ds,dx).toFixed(2));if(!live.get(id)){q.n++}live.set(id,1)}else live.set(id,0)}}}
+for(const k in C)C[k].sec=+C[k].sec.toFixed(1);return JSON.stringify({hits:null,phys:GA.phys?.n,T:Math.round(T),C,px:W.parked.slice(0,2).map(p=>[p.side,p.x])})"""
+run([('',J.replace('RUNS',sys.argv[1] if len(sys.argv)>1 else '5').replace('PX','9'))],q='gfx=low')
