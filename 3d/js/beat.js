@@ -11,7 +11,7 @@ export function makeBeats({ A, G, F, fight, track, traffic, W, scene, snd, mix, 
   const ramp = { s: L / 2, x: 0, len: 5.5, h: 1.25, w: 1.5, dyn: true, g: new THREE.Mesh(part(A, 'street', 'ramp').g, W.streetM) }; ramp.g.castShadow = true; scene.add(ramp.g);
   const pose = (m, s, x, turn = 0) => { track.at(s, x, m.position); m.rotation.y = track.heading(s) + turn; };
   pose(ramp.g, ramp.s, 0); W.ramps.push(ramp);
-  const dyn = Object.fromEntries([['block', 'block'], ['block2', 'block'], ['cart', 'cart'], ['bat', 'bat'], ['bomb', 'bomb']].map(([n, k]) => [n, fight.addCrate(k)]));
+  const dyn = Object.fromEntries([['block', 'block'], ['block2', 'block'], ['cart', 'cart'], ['bat', 'bat'], ['bomb', 'bomb'], ['gun', 'gun']].map(([n, k]) => [n, fight.addCrate(k)]));
   const clearAt = (s, r = 17) => !W.quick.some(o => gap(o.s, s) < 11) && !traffic.some(o => !o.hit && o.dir > 0 && gap(o.s, s) < 9) && ![...W.walls, W.hide].some(w => gap(w.s, s) < r + 6) && !W.ramps.some(o => gap(o.s, s) < r) && !fight.crates.some(o => o.on && gap(o.s, s) < (/block|cart/.test(o.k) ? r : 9));
   const spot = () => { for (const d of [AHEAD, AHEAD + 12, AHEAD - 12, AHEAD + 24]) { const s = track.wrap(G.s + d); if (clearAt(s)) return s; } return null; };
   const spare = n => traffic.filter(c => { const d = track.delta(c.s, G.s); return d < -14 || d > 105; }).slice(0, n);
@@ -19,20 +19,20 @@ export function makeBeats({ A, G, F, fight, track, traffic, W, scene, snd, mix, 
     rider: () => { const e = fight.spawn(F.pool()); if (e && fight.brain.k > .4 && F.kos >= 5 && !fight.brain.corner && Math.random() < fight.brain.k * .6 && F.foes().filter(o => o.k !== 'cop').length < 2) fight.spawn(F.pool()); return !!e; },
     ramp: () => { if (gap(ramp.s, G.s) < 110 && track.delta(ramp.s, G.s) > -20) return false; const s = spot(); if (s == null) return false; ramp.s = s; ramp.x = clamp(G.x + rnd(-1.5, 1.5), -4.6, 4.6); pose(ramp.g, s, ramp.x); return true; },
     block: () => { const s = spot(); if (s == null) return false; fight.setCrate(dyn.block, s, clamp(G.x, -5, 5)); if (fight.lvl() > 2) fight.setCrate(dyn.block2, track.wrap(s + 1), clamp(G.x, -5, 5) + (G.x > 0 ? -3.4 : 3.4)); return true; },
-    crate: () => { const s = spot(); if (s == null || F.item) return false; B.ct = G.t; fight.setCrate(dyn[Math.random() < .5 ? 'bat' : 'bomb'], s, clamp(G.x + rnd(-3, 3), -5, 5)); return true; },
+    crate: () => { const s = spot(); if (s == null || F.item) return false; B.ct = G.t; const first = F.kos >= 2 && !(G.st?.gun > 1), q = Math.random(); fight.setCrate(dyn[first || q > .75 ? 'gun' : q < .4 ? 'bat' : 'bomb'], s, clamp(G.x + rnd(-3, 3), -5, 5)); return true; },
     cart: () => { const s = spot(); if (s == null) return false; fight.setCrate(dyn.cart, s, (G.x > 0 ? -1 : 1) * rnd(2, 5)); return true; },
     squeeze: () => { const c = spare(2); if (c.length < 2) return false; const wide = Math.random() < .5; c.forEach((o, i) => Object.assign(o, { sq: true, dir: -1, v: -10.5, s: track.wrap(G.s + 105 + i * (wide ? 16 : 1)), x: i ? -5.4 : -1.7, near: false, spin: 0, y: 0, sv: 0, vy: 0, hit: false })); return true; }
   };
   B.step = dt => {
     quick(dt); if (G.mode !== 'ride') return; if (F.lock) { B.t = Math.max(B.t, .9); return; } if (G.inv > 2) B.t = Math.max(B.t, 1.6);   // a breath after getting hurt
     if ((B.t -= dt) > 0) return; const live = F.foes().filter(e => e.k !== 'cop').length, max = F.crowd > 1 ? 0 : Math.min(2, (F.kos < 3 ? 1 : 2) + (F.raging > 0 ? 1 : 0)), near = G.nd < 30 && G.nd > -4, home = G.tags && G.hd < 26 && G.hd > 0;
-    if ((near && !(G.nd > 18)) || home) { B.t = .3; return; }
+    if ((near && !(G.nd > 18)) || home || (G.truce && G.nd < 55)) { B.t = .3; return; }
     // one big thing at a time: wait while something is still coming, and never drop an obstacle into a live fight
     const inFight = F.foes().some(e => gap(e.s, G.s) < 22), due = ahead(); B.id = inFight || (due > 0 && due < 36) ? 0 : (B.id || 0) + (B.t < 0 ? .35 : 0); if (due > 0 && due < 36) { B.t = .2; return; }
     let k = null, script = B.q[0]; if (inFight && script && script !== 'rider') script = null; const soft = inFight && B.r >= 2 && F.foes().length < 2; if (inFight && live >= max && !soft) { B.t = .3; return; } if (script) { if (script === 'rider' && live >= max) { B.t = .4; if (++B.w > 12) { B.q.shift(); B.w = 0; } return; } B.w = 0; k = B.q.shift(); }
     else if (soft) k = ['ramp', 'cart', F.item || G.t - (B.ct ?? -9) < 20 ? 'ramp' : 'crate'][Math.floor(Math.random() * 3)];   // these arrive about four seconds later, clear of his lane
     else if (inFight || (B.id > .9 * (B.slow > 1 ? 9 : 1) && live < max)) k = 'rider';
-    else { const bag = []; const w = { rider: live >= max || F.offer || B.r >= 3 ? 0 : B.slow > 1 ? (live ? 0 : 2.5) : live ? 4 : 8, squeeze: 2, ramp: 2, block: 2, crate: F.item || G.t - (B.ct ?? -9) < 20 ? 0 : 1.5, cart: 1 }; for (const q in w) if (q !== B.last || q === 'rider') for (let i = 0; i < w[q] * 2; i++) bag.push(q); k = bag[Math.floor(Math.random() * bag.length)]; }
+    else { const bag = []; const w = { rider: live >= max || F.offer || B.r >= 3 ? 0 : B.slow > 1 ? (live ? 0 : 2.5) : live ? 4 : 8, squeeze: 2, ramp: 2, block: 2, crate: F.item || G.t - (B.ct ?? -9) < 20 ? 0 : F.kos >= 2 && !(G.st?.gun > 1) ? 9 : 1.5, cart: 1 }; for (const q in w) if (q !== B.last || q === 'rider') for (let i = 0; i < w[q] * 2; i++) bag.push(q); k = bag[Math.floor(Math.random() * bag.length)]; }
     if (!DO[k]()) { B.t = .35; return; }
     B.id = 0; B.r = k === 'rider' ? (B.r || 0) + 1 : 0; B.last = k; B.log[k] = (B.log[k] || 0) + 1; B.n++; B.t = (B.slow || 1) * Math.max(1.4, 2.1 - fight.lvl() * .08) * rnd(.8, 1.2) + (B.n % 7 === 0 ? 2 : 0);
   };

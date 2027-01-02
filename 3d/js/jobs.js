@@ -19,7 +19,7 @@ export function makeJobs({ G, F, fight, track, traffic, scene, snd, mix, add, po
   function start(want, who, hp) {
     const type = want || ['ambush', 'boss', 'van'][(G.runs + J.n++) % 3]; J.job = { type, t: 0, k0: F.kos, hold: 0 }; snd.tone(220, 330, .16, 'square', .06); snd.tone(330, 440, .22, 'square', .06, .16);
     if (type === 'boss') { J.job.k = who || ['rat', 'boar', 'hyena'][(G.runs + J.n) % 3]; J.job.hp = J.job.max = hp || 9; pop('Bounty: ' + BOSS[J.job.k].name, CULT[J.job.k].col, true); boss(); }
-    else if (type === 'van') { Object.assign(v, { on: true, s: track.wrap(G.s + 75), x: G.x > 0 ? -1.4 : 1.4, v: 20, hp: hp || 8, max: hp || 8, tt: 0, open: 0, spin: 0, sv: 0, y: 0, vy: 0, roll: 0, st: 'run' }); pop('Rob the cash van', '#ffcf5a', true); }
+    else if (type === 'van') { Object.assign(v, { on: true, s: track.wrap(G.s + 75), x: G.x > 0 ? -1.4 : 1.4, v: 20, seen: 0, hp: hp || (G.st?.van > 1 ? 8 : 6), max: hp || (G.st?.van > 1 ? 8 : 6), tt: 0, open: 0, spin: 0, sv: 0, y: 0, vy: 0, roll: 0, st: 'run' }); pop('Rob the cash van', '#ffcf5a', true); }
     else { J.job.need = 6; J.job.len = 55; pop('Ambush! Drop 6', '#ff5a4a', true); F.next = 0; }
   }
   function boss() { const e = fight.spawn(J.job.k, -26, true); if (!e) return; e.boss = true; e.hp = J.job.hp; e.rig.g.scale.multiplyScalar(1.2); J.job.e = e; if (J.job.hp === J.job.max) { fight.say(e, BOSS[e.k].line, 2.2, true); setTimeout(() => J.onBoss?.(), 3200); } }
@@ -39,7 +39,7 @@ export function makeJobs({ G, F, fight, track, traffic, scene, snd, mix, add, po
     j.t += dt;
     if (j.type === 'boss') { const e = j.e; if (e?.on && e.boss) { j.hp = e.hp; if (e.st === 'ko') win(600, 'Bounty'); } else if ((j.hold += dt) > 2.5) { j.hold = 0; boss(); } }
     else if (j.type === 'ambush') { F.next = Math.min(F.next, .8); if (F.kos - j.k0 >= j.need) win(450, 'Ambush broken'); else if (j.t > j.len) fail('They lost interest'); }
-    else if (!v.on) J.job = null; else if (v.st === 'run' && j.t > 42) { v.st = 'flee'; fail('The van got away'); }
+    else if (!v.on) J.job = null; else if (v.st === 'run' && j.t > 60) { v.st = 'flee'; fail('The van got away'); }
   };
   function stepVan(dt) {
     let d = track.delta(v.s, G.s); v.tt += dt; v.flash = damp(v.flash, 0, 8, dt); v.sway = damp(v.sway || 0, 0, 5, dt);

@@ -2,7 +2,7 @@
 // Every event starts with g3_ and carries game: 'greenape3d'. No names, no page text, no recordings, no automatic clicks.
 // Only the live page sends. Open the page once with ?me=1 to stop counting this device (?me=0 undoes it), or ?debug=analytics to see events in the console.
 window.TRACK = (() => {
-  const CFG = { key: 'phc_qvT5xoz3HGiGB9ZUPyHTYr3Sq4skZRmHdCJeWZnkVXga', host: 'https://us.i.posthog.com', build: '3d-2027.01.01', live: ['kamalraj21.github.io'] };
+  const CFG = { key: 'phc_qvT5xoz3HGiGB9ZUPyHTYr3Sq4skZRmHdCJeWZnkVXga', host: 'https://us.i.posthog.com', build: '3d-2027.01.02', live: ['kamalraj21.github.io'] };
   const Q = new URLSearchParams(location.search), CAP = { g3_wall: 25, g3_ping: 20, g3_error: 5, g3_upgrade: 20, g3_start: 60, g3_end: 60 }, n = {}, queue = [], t0 = performance.now();
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem('ga3d_' + k); v === null ? localStorage.removeItem('ga3d_' + k) : localStorage.setItem('ga3d_' + k, v); } catch { } return null; };
   if (Q.get('me') === '1') ls('mine', '1'); if (Q.get('me') === '0') ls('mine', null);
@@ -17,8 +17,8 @@ window.TRACK = (() => {
   T.ev = (e, p = {}) => { try { n[e] = (n[e] || 0) + 1; if (CAP[e] && n[e] > CAP[e]) return; const o = { ...ctx, ...p }; if (debug) console.log('[track]', e, JSON.stringify(o)); if (!CFG.live.includes(location.hostname)) { T.log.push([e, o]); return; } if (on && !send(e, o) && queue.length < 40) queue.push([e, o]); } catch { } };
   // one run = from pressing start to winning, losing, quitting or closing the page
   let plays = 0, state = null;
-  T.start = (mode, mission) => { T.end('restarted'); plays++; T.run = { mode, mission: mission || null, t: 0, perf: 0, f: 0, ft: 0 }; T.ev('g3_start', { mode, mission: T.run.mission, play_in_visit: plays }); };
-  T.end = (how, x) => { const r = T.run; if (!r) return; T.run = null; T.ev('g3_end', { mode: r.mode, mission: r.mission, ended: how, seconds: Math.round(r.t), play_in_visit: plays, ...(state?.() || {}), ...x }); };
+  T.start = (mode, mission) => { T.end('restarted'); plays++; T.run = { mode, mission: mission || null, t: 0, perf: 0, f: 0, ft: 0, walls: 0, kos: 0 }; T.ev('g3_start', { mode, mission: T.run.mission, play_in_visit: plays }); };
+  T.end = (how, x) => { const r = T.run; if (!r) return; T.run = null; T.ev('g3_end', { mode: r.mode, mission: r.mission, ended: how, seconds: Math.round(r.t), play_in_visit: plays, ...(z => ({ ...z, walls: r.walls, kos: r.kos + (z.kos || 0) }))(state?.() || {}), ...x }); };
   T.state = f => { state = f; };
   T.frame = (ms, res) => { const r = T.run; if (!r || ms > 1000) return; const a = Math.floor(r.t / 60); r.t += ms / 1000; if (Math.floor(r.t / 60) > a) T.ev('g3_ping', { mode: r.mode, minute: a + 1 }); if (!r.perf) { r.f++; r.ft += ms; if (r.ft > 2e4) { r.perf = 1; T.ev('g3_perf', { fps: Math.round(r.f / r.ft * 1000), ...res() }); } } };
   T.secs = () => +((performance.now() - t0) / 1000).toFixed(1);

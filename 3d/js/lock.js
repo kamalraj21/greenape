@@ -8,7 +8,7 @@ const TOUCH = 1.20, SLACK = 1.60, ARMS = 44, GRIP = 3.0;
 export function makeLock(c) {
   const { G, F, hero, track, traffic, W, snd, pop, buzz, score, hurt, hitFx, sparks, jolt, ko, fling, say, fill, comboUp, streak, damageFx, boot, parkedBy, aimPt } = c, T1 = new V(), T2 = new V(), HP1 = new V(), HP2 = new V(), IM = new THREE.Matrix4();
   const K = { n: 0, won: 0, lost: 0, tm: 0 }; F.lock = null; F.lockT = -9; F.lk = K;
-  const road = m => (G.nd > m || G.nd < -4 || !G.next) && !(G.tags && G.hd < m && G.hd > 0);
+  const road = m => !G.truce && (G.nd > m || G.nd < -4 || !G.next) && !(G.tags && G.hd < m && G.hd > 0);
   K.can = e => !F.lock && e.tough && e.k !== 'cop' && (e.lks || 0) < (e.boss ? 3 : e.rv ? 2 : 1) && !e.flee && F.t - F.lockT > (e.boss ? 8 : 5) && F.frenzy <= 0 && !(F.raging > 0) && !F.stunt && !F.fly() && G.mode === 'ride' && G.y < .05 && !G.can && road(30) && !W.ramps.some(r => { const d = track.delta(r.s, G.s); return d > -4 && d < 45; }) && G.inv < 1.4 && Math.abs(track.delta(e.s, G.s)) < 2.6 && Math.abs(e.x - G.x) < 3.4 && ['ride', 'stun', 'wind'].includes(e.st);
   K.start = e => {
     const side = Math.sign(e.x - G.x || 1); e.lks = (e.lks || 0) + 1; e.st = 'lock'; e.tt = 0; e.w = 0; e.it = e.rig.S.item; e.rig.S.item = null; F.tell = null; G.lunge = null; F.kick = 0; hero.S.kick = hero.S.kk = hero.S.cham = 0; K.n++;
